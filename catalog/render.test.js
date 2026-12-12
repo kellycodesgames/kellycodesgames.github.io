@@ -2,7 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { renderCatalog } from './render.js';
 const entries = [
-  { id: 'snowday-math', title: 'Snowday Math', href: '/games/snowday-math/', description: 'Match equal values in falling snow.', status: 'Prototype · unfinished', cover: '/winter.svg', skills: ['Squares', 'Roots'] },
+  { id: 'snowday-math', title: 'Snowfall', href: '/games/snowday-math/', description: 'Match equal values in falling snow.', status: 'Prototype · unfinished', cover: '/winter.svg', skills: ['Squares', 'Roots'] },
   { id: 'experiment', title: 'Experimental game', href: '/games/experiment/', description: 'Still being built. Included for testing.', status: 'Early experiment', cover: '/experiment.svg', skills: ['Logic'] },
 ];
 beforeEach(() => { document.body.innerHTML = '<div id="games"></div>'; });

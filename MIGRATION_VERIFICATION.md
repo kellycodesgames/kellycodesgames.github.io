@@ -67,8 +67,7 @@ Screenshots and machine-readable results are in root `verification/catalog-*`. D
 
 ## Limits and deliberately unfinished work
 
-- The two gameplay test failures remain, as does the interrupted gameplay feature checklist in the game workspace.
-- Migration checks start and pause endless mode; they do not establish that its full difficulty curve, pile behavior, or bonus clearing is complete.
-- The older game-specific Snowdrift browser script still expects its earlier rules and needs updating when gameplay work resumes. The root browser script is the migration/navigation check.
-- Physical touch devices, screen readers, Safari/Firefox, public hosting, and hosting under a URL subpath were not verified.
+This is the historical migration baseline. A follow-up on 2026-12-12 resolved the two gameplay test failures and completed the interrupted Snowday Math gameplay checklist; see `games/snowday-math/VERIFICATION.md` for current checks. The migration checks themselves only start and pause endless mode.
+
+Physical touch devices, screen readers, Safari/Firefox, public hosting, and hosting under a URL subpath were not verified.
 - Future prototypes must have their own minimal HTML entry and catalog metadata, even if the game itself is incomplete.

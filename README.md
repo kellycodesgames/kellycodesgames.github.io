@@ -13,7 +13,7 @@ just install
 just dev
 ```
 
-Open **http://127.0.0.1:5173/**. One Vite process serves the landing page and all game URLs, including **http://127.0.0.1:5173/games/snowday-math/**. Do not launch a separate server for each workspace. Ctrl+C stops the server.
+Open **http://127.0.0.1:5173/**. One Vite process serves the landing page and all game URLs, including **http://127.0.0.1:5173/games/snowday-math/** and **http://127.0.0.1:5173/games/abominable/**. Do not launch a separate server for each workspace. Ctrl+C stops the server.
 
 Without `just`, use `npm ci` and `npm run dev`.
 
@@ -29,7 +29,7 @@ Without `just`, use `npm ci` and `npm run dev`.
 | `just preview` | `npm run preview` | Serve that build, normally on port 4173 |
 | `just browser-check` | `npm run browser-check` | Visible-browser catalog/navigation checks |
 
-`just test` currently reports **97 passing / two failing** tests. Both failures existed in the unfinished Snowdrift UI before migration. They are not suppressed. See `MIGRATION_VERIFICATION.md`.
+The current full-suite run reports **126 passing tests**. Abominable's 16 workspace tests and the production build pass; see `games/snowday-math/VERIFICATION.md` for Snowfall's gameplay verification.
 
 ## Organization
 
@@ -37,12 +37,16 @@ Without `just`, use `npm ci` and `npm run dev`.
 catalog/                    Landing page code and tests
 index.html                  Landing page HTML
 games/catalog.js            Single game registry
-games/snowday-math/          Current game workspace
+games/snowday-math/          Snowfall math game workspace
   src/                      Game code and tests
   assets/                   Original SVG artwork
-  scripts/                  Game-specific browser scripts
-  verification/             Game screenshots and reports
-  README.md                 Game instructions and current limits
+games/abominable/            Abominable! vocabulary snowball-fight game
+  src/                      Game rules, vocabulary, UI, and tests
+  assets/                   Original SVG art
+  README.md                 Instructions and current limits
+  RESEARCH.md               Yeti art and vocabulary references
+  IMPLEMENTATION_PLAN.md     Current review and follow-up status
+games/factor-sprint/         Factor Sprint visual-preview workspace
 scripts/browser-check.mjs   Shared-site browser verification
 verification/               Shared-site verification evidence
 vite.config.js              One multi-page server/build configuration
@@ -69,7 +73,7 @@ npm test --workspace @kelly-games/snowday-math
 6. Run `npm install` at the root to update the workspace lockfile, then tests and build. The registry feeds both the landing cards and production HTML entries automatically. A test checks that every game workspace is listed.
 7. Check the new page through the shared dev server and production preview, not a game-specific server.
 
-There is one implemented game workspace today. Factor Finder, Common Ground, and Number Words are ideas shown inside Snowday Math, not separate game pages yet.
+Snowfall and Abominable! are playable game prototypes. Factor Sprint is currently a visual preview. Factor Finder, Common Ground, and Number Words remain ideas shown inside Snowfall, not separate game pages.
 
 ## Browser verification
 

@@ -3,11 +3,11 @@
 export const games = [
   {
     id: 'snowday-math',
-    title: 'Snowday Math',
-    description: 'Match equal values in a snowy window, try endless winter, or slow down with focused math practice.',
+    title: 'Snowfall',
+    description: 'Match squares and roots in practice or endless play.',
     href: '/games/snowday-math/',
     cover: new URL('./snowday-math/assets/winter-room.svg', import.meta.url).href,
-    skills: ['Perfect squares', 'Square roots', 'Fast recognition'],
+    skills: ['Perfect squares', 'Square roots', 'Fast recognition', 'Practice + arcade modes'],
     status: 'Prototype · work in progress',
   },
   {

@@ -21,6 +21,15 @@ beforeEach(() => {
 afterEach(() => { dispose(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('student interface', () => {
+  it('keeps mode directions separate from the board and updates them on exit', () => {
+    $('#mode').value = 'snowdrift';
+    click('#start');
+    expect($('.room-panel #snowdrift-rules')?.textContent).toContain('12 pairs');
+    expect($('.drift-controls #exit-drift')).toBeTruthy();
+    click('#exit-drift');
+    expect($('#snowdrift-rules')).toBeNull();
+    expect($('.room-panel').textContent).toContain('Practice');
+  });
   it('offers endless play with an explained automatic range through thirty', () => {
     $('#mode').value = 'snowdrift-endless';
     expect($('#mode').value).toBe('snowdrift-endless');
@@ -40,7 +49,7 @@ describe('student interface', () => {
     $('#mode').value = 'snowdrift';
     expect($('#mode').value).toBe('snowdrift');
     click('#start');
-    expect(document.querySelectorAll('.math-flake')).toHaveLength(6);
+    expect(document.querySelectorAll('.math-flake')).toHaveLength(4);
     click('#exit-drift');
     expect($('#start')).not.toBeNull();
     expect(cleared).toHaveBeenCalledWith(scheduled.mock.results[0].value);

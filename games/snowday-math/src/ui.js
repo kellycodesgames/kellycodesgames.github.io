@@ -13,39 +13,49 @@ export function mountGame(root, { now = () => performance.now(), random = Math.r
   let disposeDrift = () => {};
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
   root.innerHTML = `
-    <header class="site-header"><a class="brand" href="./" aria-label="Snowday Math home"><span class="brand-mark" aria-hidden="true">❄</span> snowday <span class="brand-sub">/ math arcade</span></a><a class="arcade-link" href="/">← All games</a></header>
-    <main>
-      <div class="intro"><p class="eyebrow">THE FLUENCY COLLECTION · 01</p><h1>Snowy Square Match<span class="title-star" aria-hidden="true">✳</span></h1><p>Find your rhythm with squares & square roots.</p></div>
+    <main class="game-page">
+      <div class="intro"><div class="title-row"><h1>Snowfall<span class="title-star" aria-hidden="true">✳</span></h1><button id="help" type="button">How to play</button><a class="arcade-link" href="/">← All games</a></div></div>
       <div class="game-layout">
         <aside class="room-panel" aria-label="Winter study room">
           <div class="study-room ${reducedMotion ? '' : 'snowing'}" aria-hidden="true">
-            <img class="room-art" src="${winterRoomUrl}" alt="" width="560" height="480">
-            <div class="snowfall">${Array.from({ length: 16 }, (_, i) => `<i style="--i:${i};left:${(i * 31 + 7) % 100}%"></i>`).join('')}</div>
-            <span class="room-caption">WINTER STUDY SESSION</span>
+            <div class="room-frame">
+              <img class="room-art" src="${winterRoomUrl}" alt="" width="560" height="480">
+              <div class="snowfall">${Array.from({ length: 16 }, (_, i) => `<i style="--i:${i};left:${(i * 31 + 7) % 100}%"></i>`).join('')}</div>
+            </div>
           </div>
-          <div class="room-copy"><p class="eyebrow">ONE SMALL SKILL AT A TIME</p><h2>A quiet place to get fluent.</h2><p>No leaderboard. No rush in practice mode.<br>Just you, the numbers, and a little snow.</p>
+          <div class="room-copy">
+            <div id="directions"></div>
             <label class="snow-control"><input type="checkbox" id="snow" ${reducedMotion ? '' : 'checked'}> Falling snow <span class="small">· optional motion</span></label>
-            <p class="motion-note">Your device’s reduced-motion setting always stops animation.</p>
           </div>
         </aside>
-        <section class="game-card" aria-label="Square Match game"><div id="play-area"></div></section>
+        <section class="game-card" aria-label="Snowfall game"><div id="play-area"></div></section>
       </div>
-      <section class="learning-note" aria-label="Learning note"><span aria-hidden="true">↗</span><div><h2>Build the connection, not just the memory.</h2><p>A square is a number multiplied by itself. Its principal square root takes you back: 7 × 7 = 49, so √49 = 7. The symbol √ means the nonnegative root.</p></div></section>
-      <section class="collection" aria-label="More mini-games"><p class="eyebrow">NEXT IN THE COLLECTION · NOT PLAYABLE YET</p><div class="collection-grid"><div><span>02 /</span> Factor Finder <small>Factors & divisibility</small></div><div><span>03 /</span> Common Ground <small>Fractions & denominators</small></div><div><span>04 /</span> Number Words <small>Examples & vocabulary</small></div></div></section>
-    </main>
-    <footer>Independent prerequisite practice for Hunter admissions math. Not affiliated with Hunter. Not a full exam course.<span>No accounts · No saved student data · Sound-free</span></footer>`;
+      <dialog id="instructions" aria-label="How to play"><div></div><form method="dialog"><button class="primary">Close</button></form></dialog>
+    </main>`;
   const $ = selector => root.querySelector(selector);
   const area = $('#play-area');
+  const directions = $('#directions');
+  const instructions = $('#instructions');
+  $('#help').onclick = () => {
+    if ($('#pause-drift')?.textContent === 'Pause') $('#pause-drift').click();
+    const copy = directions.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    instructions.querySelector('div').replaceChildren(copy);
+    instructions.showModal();
+  };
   $('#snow').addEventListener('change', event => $('.study-room').classList.toggle('snowing', event.target.checked));
 
   function stopClock() { clearInterval(interval); disposeDrift(); disposeDrift = () => {}; }
   function showSetup() {
     stopClock();
     session = null;
+    directions.innerHTML = `<p class="eyebrow">HOW TO PLAY</p><h2>Squares &amp; square roots</h2>
+      <p><strong>Snowdrift:</strong> Match equal flakes like 7² and 49. Clear 12 pairs or play endless winter, where the numbers grow to 900.</p>
+      <p><strong>Practice:</strong> Answer 10 questions at your own pace or try a 60-second round. The timer keeps running during feedback.</p>`;
     area.innerHTML = `<p class="eyebrow">SETTLE IN</p><h2>A little snow. A little math.</h2><p class="card-description">Play Snowdrift to keep the window clear, or choose a focused practice round.</p>
       <div class="setup-fields"><label for="mode">Choose your mode</label><select id="mode"><option value="practice">Practice · no timer</option><option value="timed">Fluency · 60 seconds</option><option value="snowdrift">Snowdrift · short game</option><option value="snowdrift-endless">Snowdrift · endless winter (to 900)</option></select>
       <label for="range">Choose your range</label><select id="range" aria-describedby="range-help"><option value="12">Foundations · 0–12 (squares to 144)</option><option value="20">Stretch · 0–20 (squares to 400)</option></select><p id="range-help" class="small"></p></div>
-      <div class="session-note"><span aria-hidden="true">✦</span><p><strong>Play or practice. Your choice.</strong><br>Snowdrift: match equal values and build clean streaks to clear piled snowflakes. Short game: 12 pairs. Endless: starts slowly and grows to squares and roots through 900. Practice: 10 questions, untimed or 60 seconds including feedback.</p></div>
       <button id="start" class="primary">Start a round <span aria-hidden="true">→</span></button><p class="key-hint">Keyboard or touch · no accounts or leaderboard</p>`;
     $('#mode').value = mode;
     $('#range').value = String(range);
@@ -61,13 +71,16 @@ export function mountGame(root, { now = () => performance.now(), random = Math.r
       range = Number($('#range').value);
       if (mode === 'snowdrift' || mode === 'snowdrift-endless') {
         stopClock();
-        disposeDrift = mountSnowdrift(area, { range, endless: mode === 'snowdrift-endless', now, random, onExit: () => { showSetup(); $('#start').focus(); } });
+        disposeDrift = mountSnowdrift(area, { directions, range, endless: mode === 'snowdrift-endless', now, random, onExit: () => { showSetup(); $('#start').focus(); } });
       } else begin(makeRound(range, random), mode === 'timed');
     };
   }
 
   function begin(questions, timed = false) {
     stopClock();
+    directions.innerHTML = `<p class="eyebrow">${timed ? 'FLUENCY · 60 SECONDS' : 'PRACTICE'}</p><h2>Find the connection.</h2>
+      <p>To square a number, multiply it by itself: 7 × 7 = 49. The principal square root takes you back: √49 = 7.</p>
+      <p>Press Enter to check an answer and again to continue. ${timed ? 'The timer keeps running during feedback.' : 'Take as much time as you need.'}</p>`;
     session = createSession(questions, { now: now(), durationMs: timed ? 60000 : null });
     renderQuestion();
     if (timed) interval = setInterval(() => {

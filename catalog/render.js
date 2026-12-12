@@ -9,6 +9,7 @@ export function renderCatalog(root, entries) {
   for (const game of entries) {
     const link = document.createElement('a');
     link.className = 'game-card-link';
+    link.dataset.game = game.id;
     link.href = game.href;
     const art = document.createElement('img');
     art.src = game.cover;

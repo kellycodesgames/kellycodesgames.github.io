@@ -31,4 +31,4 @@
 - Give each prototype an honest status, a cover image, a short description, and skill labels. Keep the catalog keyboard/touch accessible.
 - Every game must link back to `/`. Use relative entry scripts and module-relative asset URLs; do not assume separate per-game public folders.
 - Root commands live in `Justfile` with npm equivalents. Keep the root README current when commands or organization change.
-- Snowday Math retains its original snow-themed, quiet study-room appearance. Its unfinished gameplay changes remain work in progress, not migration work.
+- Snowday Math retains its original snow-themed, quiet study-room appearance. Keep gameplay implementation and verification notes in its workspace; do not mistake gameplay work for repository migration work.
