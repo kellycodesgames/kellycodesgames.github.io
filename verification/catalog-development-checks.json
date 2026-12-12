@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-12T16:45:22.979Z",
+  "base": "http://127.0.0.1:5173/",
+  "checks": [
+    "all catalog entries have cards",
+    "all catalog covers loaded",
+    "prototype status is visible",
+    "snowday-math: same process and expected route",
+    "game modes survived the move",
+    "game artwork loaded at its nested route",
+    "endless prototype starts and pauses after migration",
+    "nested game fits at 390px",
+    "nested game fits at 320px",
+    "snowday-math: return to catalog",
+    "snowday-math: direct page access",
+    "catalog fits at 390px",
+    "catalog fits at 320px",
+    "game card accepts keyboard focus",
+    "Enter opens a game from the catalog"
+  ],
+  "errors": [],
+  "a11y": {
+    "inapplicable": 56,
+    "incomplete": 1,
+    "passes": 33,
+    "violations": 0
+  }
+}

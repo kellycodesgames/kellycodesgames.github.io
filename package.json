@@ -1,5 +1,6 @@
 {
-  "name": "snowy-math-arcade",
+  "name": "kelly-games",
+  "workspaces": ["games/*"],
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:catalog": "vitest run catalog/",
+    "browser-check": "node scripts/browser-check.mjs"
   },
   "devDependencies": {
     "jsdom": "^31.2.0",

@@ -1,6 +1,6 @@
 // Pure game rules: no page, real clock, storage, or network dependencies.
 export function questionPool(max = 12) {
-  if (![12, 20].includes(max)) throw new RangeError('Choose a range of 12 or 20.');
+  if (![12, 20, 30].includes(max)) throw new RangeError('Choose a range of 12, 20, or 30.');
   return Array.from({ length: max + 1 }, (_, base) => [
     { id: `square-${base}`, kind: 'square', base, value: base, answer: base * base,
       prompt: `${base}²`, explanation: `${base} × ${base} = ${base * base}.` },

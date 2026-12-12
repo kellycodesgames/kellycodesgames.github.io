@@ -1,0 +1,11 @@
+{
+  "name": "@kelly-games/snowday-math",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "browser-check": "node scripts/browser-check.mjs",
+    "browser-check:snowdrift": "node scripts/snowdrift-browser-check.mjs"
+  }
+}

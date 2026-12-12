@@ -1,5 +1,8 @@
 import { makeRound, createSession, submitAnswer, nextQuestion, expireSession, summary, retryQuestions } from './game.js';
 
+import { mountSnowdrift } from './snowdrift-ui.js';
+
+const winterRoomUrl = new URL('../assets/winter-room.svg', import.meta.url).href;
 const seconds = ms => `${(ms / 1000).toFixed(1)}s`;
 
 export function mountGame(root, { now = () => performance.now(), random = Math.random } = {}) {
@@ -7,15 +10,16 @@ export function mountGame(root, { now = () => performance.now(), random = Math.r
   let mode = 'practice';
   let range = 12;
   let interval;
+  let disposeDrift = () => {};
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
   root.innerHTML = `
-    <header class="site-header"><a class="brand" href="./" aria-label="Snowday Math home"><span class="brand-mark" aria-hidden="true">❄</span> snowday <span class="brand-sub">/ math arcade</span></a><span class="header-note">A little practice. A clearer mind.</span></header>
+    <header class="site-header"><a class="brand" href="./" aria-label="Snowday Math home"><span class="brand-mark" aria-hidden="true">❄</span> snowday <span class="brand-sub">/ math arcade</span></a><a class="arcade-link" href="/">← All games</a></header>
     <main>
       <div class="intro"><p class="eyebrow">THE FLUENCY COLLECTION · 01</p><h1>Snowy Square Match<span class="title-star" aria-hidden="true">✳</span></h1><p>Find your rhythm with squares & square roots.</p></div>
       <div class="game-layout">
         <aside class="room-panel" aria-label="Winter study room">
           <div class="study-room ${reducedMotion ? '' : 'snowing'}" aria-hidden="true">
-            <img class="room-art" src="./winter-room.svg" alt="" width="560" height="480">
+            <img class="room-art" src="${winterRoomUrl}" alt="" width="560" height="480">
             <div class="snowfall">${Array.from({ length: 16 }, (_, i) => `<i style="--i:${i};left:${(i * 31 + 7) % 100}%"></i>`).join('')}</div>
             <span class="room-caption">WINTER STUDY SESSION</span>
           </div>
@@ -34,21 +38,31 @@ export function mountGame(root, { now = () => performance.now(), random = Math.r
   const area = $('#play-area');
   $('#snow').addEventListener('change', event => $('.study-room').classList.toggle('snowing', event.target.checked));
 
-  function stopClock() { clearInterval(interval); }
+  function stopClock() { clearInterval(interval); disposeDrift(); disposeDrift = () => {}; }
   function showSetup() {
     stopClock();
     session = null;
-    area.innerHTML = `<p class="eyebrow">SETTLE IN</p><h2>Your next ten questions.</h2><p class="card-description">A mix of squares and square roots. Type your answer, then check the connection.</p>
-      <div class="setup-fields"><label for="mode">Choose your pace</label><select id="mode"><option value="practice">Practice · no timer</option><option value="timed">Fluency · 60 seconds</option></select>
-      <label for="range">Choose your range</label><select id="range"><option value="12">Foundations · 0–12 (squares to 144)</option><option value="20">Stretch · 0–20 (squares to 400)</option></select></div>
-      <div class="session-note"><span aria-hidden="true">✦</span><p><strong>Accuracy first. Speed can come later.</strong><br>Practice is untimed. In a 60-second round, the clock keeps running while you read feedback. Both modes have up to 10 questions.</p></div>
-      <button id="start" class="primary">Start a round <span aria-hidden="true">→</span></button><p class="key-hint">Keyboard or touch · whole-number answers</p>`;
+    area.innerHTML = `<p class="eyebrow">SETTLE IN</p><h2>A little snow. A little math.</h2><p class="card-description">Play Snowdrift to keep the window clear, or choose a focused practice round.</p>
+      <div class="setup-fields"><label for="mode">Choose your mode</label><select id="mode"><option value="practice">Practice · no timer</option><option value="timed">Fluency · 60 seconds</option><option value="snowdrift">Snowdrift · short game</option><option value="snowdrift-endless">Snowdrift · endless winter (to 900)</option></select>
+      <label for="range">Choose your range</label><select id="range" aria-describedby="range-help"><option value="12">Foundations · 0–12 (squares to 144)</option><option value="20">Stretch · 0–20 (squares to 400)</option></select><p id="range-help" class="small"></p></div>
+      <div class="session-note"><span aria-hidden="true">✦</span><p><strong>Play or practice. Your choice.</strong><br>Snowdrift: match equal values and build clean streaks to clear piled snowflakes. Short game: 12 pairs. Endless: starts slowly and grows to squares and roots through 900. Practice: 10 questions, untimed or 60 seconds including feedback.</p></div>
+      <button id="start" class="primary">Start a round <span aria-hidden="true">→</span></button><p class="key-hint">Keyboard or touch · no accounts or leaderboard</p>`;
     $('#mode').value = mode;
     $('#range').value = String(range);
+    function updateRangeHelp() {
+      const endless = $('#mode').value === 'snowdrift-endless';
+      $('#range').disabled = endless;
+      $('#range-help').textContent = endless ? 'Endless chooses its own range: bases 0–5 at first, rising to 0–30 (squares and roots through 900).' : 'This range applies to practice and short Snowdrift.';
+    }
+    $('#mode').onchange = updateRangeHelp;
+    updateRangeHelp();
     $('#start').onclick = () => {
       mode = $('#mode').value;
       range = Number($('#range').value);
-      begin(makeRound(range, random), mode === 'timed');
+      if (mode === 'snowdrift' || mode === 'snowdrift-endless') {
+        stopClock();
+        disposeDrift = mountSnowdrift(area, { range, endless: mode === 'snowdrift-endless', now, random, onExit: () => { showSetup(); $('#start').focus(); } });
+      } else begin(makeRound(range, random), mode === 'timed');
     };
   }
 

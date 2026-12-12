@@ -18,6 +18,17 @@
 - Use red–green TDD: write a test, observe the expected failure, implement, and rerun. Keep math rules separate from page controls.
 - Use `npm test` and `npm run build` before committing game changes. Report checks that were not run or failed.
 - Verify browser behavior with Vercel's `agent-browser` CLI in visible (`--headed`) mode so the user can follow along. Do not use headless mode. Ask for help if a visible browser cannot launch.
-- `node scripts/browser-check.mjs` runs the visible-browser flow against the running development server and leaves its window open.
-- Keep implementation checkboxes in `IMPLEMENTATION_PLAN.md` accurate. Record research in `RESEARCH.md` and actual verification results and limits in `VERIFICATION.md`.
-- The first game has an original snow-themed, quiet study-room appearance. Review it with the user before implementing the later mini-games.
+- `just browser-check` (or `npm run browser-check`) checks the root catalog and game navigation against the shared development server, using a visible browser and leaving it open. Set `ARCADE_URL` to check the production preview.
+- Keep root migration checkboxes in `MIGRATION_PLAN.md` accurate. Each game's implementation, research, and verification notes live in its workspace. Snowday Math's notes are in `games/snowday-math/`.
+- Preserve existing test failures during structure-only migrations and report them separately from new failures. Never suppress unfinished prototype tests just to obtain a green result.
+
+## Prototype collection and catalog
+
+- This repository is a collection of prototypes, not only the Hunter math game. Include **every game**, including unfinished or broken experiments, on the landing page so the user can test them.
+- Organize games as npm workspaces under `games/<game-id>/`. Keep one root lockfile and shared development tools.
+- Use one root Vite process and one website. Do not add a separate server per game. `just dev` serves `/` and `/games/<game-id>/`; `just build` includes every game's HTML entry.
+- `games/catalog.js` is the single registry for card metadata and build entries. The agent adding or changing a game must update it. Do not create a second handwritten game list or filter entries by readiness. Catalog tests check workspace coverage.
+- Give each prototype an honest status, a cover image, a short description, and skill labels. Keep the catalog keyboard/touch accessible.
+- Every game must link back to `/`. Use relative entry scripts and module-relative asset URLs; do not assume separate per-game public folders.
+- Root commands live in `Justfile` with npm equivalents. Keep the root README current when commands or organization change.
+- Snowday Math retains its original snow-themed, quiet study-room appearance. Its unfinished gameplay changes remain work in progress, not migration work.

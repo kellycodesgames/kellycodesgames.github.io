@@ -1,125 +1,82 @@
-// Uses the real agent-browser CLI against a running site. No game-state shortcuts.
+// Check the shared entry point and every catalog page in a visible browser.
 import { execFileSync } from 'node:child_process';
-import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { games, validateCatalog } from '../games/catalog.js';
 
-const url = process.env.GAME_URL || 'http://127.0.0.1:5173';
-const session = 'snowday-browser-check';
+const base = process.env.ARCADE_URL || 'http://127.0.0.1:5173/';
+const session = 'kelly-catalog-review';
+const label = new URL(base).port === '4173' ? 'production' : 'development';
 const checks = [];
 mkdirSync('verification', { recursive: true });
 function browser(...args) {
-  const output = execFileSync('agent-browser', ['--session', session, '--headed', ...args], { encoding: 'utf8', timeout: 90000 });
-  // A deliberate viewing pause, not a page-loading synchronization mechanism.
-  if (['click', 'press', 'fill', 'select'].includes(args[0])) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 700);
+  const output = execFileSync('agent-browser', ['--session', session, '--headed', ...args], { encoding: 'utf8', timeout: 40000 });
+  if (['click', 'select'].includes(args[0])) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
   return output;
 }
-function evaluate(expression) {
-  const result = JSON.parse(browser('eval', expression, '--json'));
-  assert.equal(result.success, true, result.error);
-  return result.data.result;
+function evaluate(script) {
+  const response = JSON.parse(browser('eval', script, '--json'));
+  assert.equal(response.success, true);
+  return response.data.result;
 }
-function verify(name, expression) {
-  assert.equal(evaluate(expression), true, name);
-  checks.push(name);
-  console.log(`PASS ${name}`);
+function verify(name, script) {
+  assert.equal(evaluate(script), true, name);
+  checks.push(name); console.log(`PASS ${name}`);
 }
-function correctAnswer() {
-  const prompt = evaluate('document.querySelector("#prompt").textContent');
-  return String(prompt.startsWith('√') ? Math.sqrt(Number(prompt.slice(1))) : Number(prompt.slice(0, -1)) ** 2);
-}
-function answer(value) { browser('fill', '#answer', value); browser('press', 'Enter'); }
-function screenshot(name) { browser('screenshot', '--full', `verification/${name}.png`); }
-function audit(name) {
-  const report = JSON.parse(browser('a11y', '--json'));
-  assert.equal(report.success, true);
-  writeFileSync(`verification/a11y-${name}.json`, JSON.stringify(report, null, 2));
-  assert.equal(report.data.counts.violations, 0, `Accessibility violations: ${name}`);
-  console.log(`PASS ${name} accessibility scan: zero violations (${report.data.counts.incomplete} incomplete checks)`);
-}
+function open(url) { browser('open', url); }
+function catalog() { browser('wait', '.game-card-link'); }
+function screenshot(name) { browser('screenshot', '--full', `verification/catalog-${label}-${name}.png`); }
 
-try {
-  browser('open', url);
-  browser('set', 'viewport', '1440', '1100');
-  browser('snapshot');
-  verify('untimed mode is the default', 'document.querySelector("#mode").value === "practice"');
-  screenshot('desktop-setup'); audit('setup');
-
-  // Start with keyboard, then use Enter through the round.
-  browser('focus', '#start'); browser('press', 'Enter');
-  verify('question input receives keyboard focus', 'document.activeElement.id === "answer"');
-  answer('');
-  verify('blank input is rejected', 'document.querySelector("#answer").getAttribute("aria-invalid") === "true"');
-  answer('1.5');
-  verify('decimal input is rejected', 'document.querySelector("#feedback").textContent.includes("whole number")');
-  answer('999');
-  verify('wrong answer shows correction and locks input', 'document.querySelector("#feedback").textContent.includes("Not quite") && document.querySelector("#answer").disabled');
-  verify('Next receives focus', 'document.activeElement.id === "next"');
-  screenshot('desktop-feedback');
-  browser('press', 'Enter');
-  for (let i = 1; i < 10; i++) {
-    answer(correctAnswer());
-    verify(`question ${i + 1} correct feedback`, 'document.querySelector("#feedback").textContent.includes("Correct")');
-    browser('press', 'Enter');
+validateCatalog(games);
+open(base); catalog();
+browser('set', 'viewport', '1360', '1050');
+browser('snapshot');
+verify('all catalog entries have cards', `document.querySelectorAll('.game-card-link').length === ${games.length}`);
+verify('all catalog covers loaded', '[...document.querySelectorAll(".game-card-link img")].every(img => img.complete && img.naturalWidth > 0)');
+verify('prototype status is visible', 'document.querySelector(".game-status").textContent.includes("Prototype")');
+screenshot('desktop');
+for (const game of games) {
+  browser('click', `.game-card-link[href="${game.href}"]`);
+  browser('wait', 'main');
+  verify(`${game.id}: same process and expected route`, `location.origin === ${JSON.stringify(new URL(base).origin)} && location.pathname === ${JSON.stringify(game.href)}`);
+  if (game.id === 'snowday-math') {
+    browser('wait', '#mode');
+    verify('game modes survived the move', 'document.querySelector("#mode").options.length === 4');
+    verify('game artwork loaded at its nested route', 'document.querySelector(".room-art").complete && document.querySelector(".room-art").naturalWidth > 0');
+    browser('select', '#mode', 'snowdrift-endless'); browser('click', '#start');
+    browser('wait', '.math-flake');
+    browser('click', '#pause-drift');
+    verify('endless prototype starts and pauses after migration', 'document.querySelectorAll(".math-flake").length === 4 && document.querySelector("#pause-drift").textContent === "Resume"');
+    screenshot('game');
+    browser('set', 'viewport', '390', '844');
+    verify('nested game fits at 390px', 'document.documentElement.scrollWidth <= innerWidth');
+    screenshot('game-mobile');
+    browser('set', 'viewport', '320', '844');
+    verify('nested game fits at 320px', 'document.documentElement.scrollWidth <= innerWidth');
+    browser('set', 'viewport', '1360', '1050');
   }
-  verify('completed round reports 90% and the missed answer', 'document.querySelector("#results").textContent.includes("90%") && document.querySelector("#results").textContent.includes("999")');
-  verify('summary receives focus', 'document.activeElement.id === "summary-title"');
-  screenshot('desktop-summary'); audit('summary');
-  browser('click', '#retry');
-  verify('retry contains just the missed question and no timer', 'document.querySelector("#progress").textContent.includes("1 of 1") && !document.querySelector("#clock")');
-  answer(correctAnswer()); browser('press', 'Enter');
-  verify('successful retry has 100% accuracy and no retry button', 'document.querySelector("#results").textContent.includes("100%") && !document.querySelector("#retry")');
-  browser('click', '#again');
-  browser('select', '#range', '20');
-  browser('click', '#start');
-  verify('restart is a fresh ten-question round', 'document.querySelector("#progress").textContent.includes("1 of 10") && document.querySelector("#feedback").textContent === ""');
-  browser('click', '#leave');
-
-  browser('set', 'viewport', '390', '844');
-  verify('mobile setup has no horizontal overflow', 'document.documentElement.scrollWidth <= innerWidth');
-  screenshot('mobile-setup');
-  browser('click', '#start');
-  answer('999');
-  verify('mobile feedback has no horizontal overflow', 'document.documentElement.scrollWidth <= innerWidth');
-  screenshot('mobile-feedback');
-  browser('click', '#leave');
-  browser('set', 'viewport', '320', '720');
-  verify('320px setup has no horizontal overflow', 'document.documentElement.scrollWidth <= innerWidth');
-
-  browser('set', 'media', 'dark', 'reduced-motion');
-  browser('reload');
-  verify('reduced motion defaults snowfall to off', '!document.querySelector("#snow").checked');
-  browser('check', '#snow');
-  verify('device preference stops animation even when snow is checked', '[...document.querySelectorAll(".snowfall i")].every(el => getComputedStyle(el).animationName === "none")');
-  browser('set', 'media', 'dark', 'no-preference');
-  browser('reload');
-  browser('uncheck', '#snow');
-  verify('snow switch pauses motion', '[...document.querySelectorAll(".snowfall i")].every(el => getComputedStyle(el).animationPlayState === "paused")');
-  browser('check', '#snow');
-  verify('snow switch enables motion', '[...document.querySelectorAll(".snowfall i")].every(el => getComputedStyle(el).animationPlayState === "running")');
-
-  browser('set', 'viewport', '390', '844');
-  browser('select', '#mode', 'timed');
-  browser('click', '#start');
-  verify('timed round displays a clock', '!!document.querySelector("#clock")');
-  answer('999');
-  console.log('Waiting for the real 60-second round to expire during feedback…');
-  browser('wait', '#results', '--timeout', '75000');
-  verify('real timer ends round, preserves submitted mistake, and reports unanswered', 'document.querySelector("#results").textContent.includes("Time is up") && document.querySelector("#results").textContent.includes("9 unanswered") && !!document.querySelector("#retry")');
-  screenshot('mobile-timed-summary');
-  browser('click', '#retry');
-  verify('retry from timed mode is untimed', '!document.querySelector("#clock")');
-  answer(correctAnswer()); browser('press', 'Enter');
-  browser('click', '#again');
-  verify('new-round setup remains available', '!!document.querySelector("#start")');
-  browser('set', 'viewport', '1280', '900');
-  browser('scroll', 'up', '3000');
-  const errors = JSON.parse(browser('errors', '--json'));
-  assert.equal(errors.success, true);
-  assert.deepEqual(errors.data.errors, [], 'No browser errors expected');
-  writeFileSync('verification/browser-errors.json', JSON.stringify(errors, null, 2));
-  console.log(JSON.stringify(errors));
-  writeFileSync('verification/browser-checks.json', JSON.stringify({ date: new Date().toISOString(), url, checks }, null, 2));
-  console.log(`Completed ${checks.length} browser assertions.`);
-} finally {
-  // Keep the visible browser open so the user can inspect the result.
+  browser('click', 'a[href="/"]'); catalog();
+  verify(`${game.id}: return to catalog`, '!!document.querySelector("#catalog-title")');
+  open(new URL(game.href, base).href);
+  browser('wait', 'a[href="/"]');
+  verify(`${game.id}: direct page access`, '[...document.links].some(link => link.getAttribute("href") === "/")');
+  browser('click', 'a[href="/"]'); catalog();
 }
+for (const width of [390, 320]) {
+  browser('set', 'viewport', String(width), '844');
+  verify(`catalog fits at ${width}px`, 'document.documentElement.scrollWidth <= innerWidth');
+  if (width === 390) screenshot('mobile');
+}
+browser('set', 'viewport', '1360', '1050');
+browser('focus', '.game-card-link');
+verify('game card accepts keyboard focus', 'document.activeElement.classList.contains("game-card-link")');
+browser('press', 'Enter'); browser('wait', 'a[href="/"]');
+verify('Enter opens a game from the catalog', 'location.pathname.startsWith("/games/")');
+browser('click', 'a[href="/"]'); catalog();
+const errors = JSON.parse(browser('errors', '--json'));
+assert.deepEqual(errors.data.errors, []);
+const a11y = JSON.parse(browser('a11y', '--json'));
+assert.equal(a11y.success, true);
+assert.equal(a11y.data.counts.violations, 0);
+writeFileSync(`verification/catalog-${label}-checks.json`, JSON.stringify({ date: new Date().toISOString(), base, checks, errors: errors.data.errors, a11y: a11y.data.counts }, null, 2));
+console.log(`Passed ${checks.length} checks; no browser errors. Accessibility: ${JSON.stringify(a11y.data.counts)}. Browser left open.`);

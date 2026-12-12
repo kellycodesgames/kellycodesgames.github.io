@@ -21,6 +21,30 @@ beforeEach(() => {
 afterEach(() => { dispose(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('student interface', () => {
+  it('offers endless play with an explained automatic range through thirty', () => {
+    $('#mode').value = 'snowdrift-endless';
+    expect($('#mode').value).toBe('snowdrift-endless');
+    $('#mode').dispatchEvent(new Event('change'));
+    expect($('#range').disabled).toBe(true);
+    expect($('#range-help').textContent).toContain('900');
+    click('#start');
+    expect(document.querySelectorAll('.math-flake')).toHaveLength(4);
+    click('#exit-drift');
+    $('#mode').value = 'practice';
+    $('#mode').dispatchEvent(new Event('change'));
+    expect($('#range').disabled).toBe(false);
+  });
+  it('offers Snowdrift alongside practice and returns to setup', () => {
+    const scheduled = vi.spyOn(globalThis, 'setInterval');
+    const cleared = vi.spyOn(globalThis, 'clearInterval');
+    $('#mode').value = 'snowdrift';
+    expect($('#mode').value).toBe('snowdrift');
+    click('#start');
+    expect(document.querySelectorAll('.math-flake')).toHaveLength(6);
+    click('#exit-drift');
+    expect($('#start')).not.toBeNull();
+    expect(cleared).toHaveBeenCalledWith(scheduled.mock.results[0].value);
+  });
   it('defaults to untimed practice with visible setup and no timer', () => {
     expect($('#mode').value).toBe('practice');
     expect($('#range').value).toBe('12');

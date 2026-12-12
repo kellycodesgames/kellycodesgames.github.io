@@ -119,6 +119,41 @@ Use Vercel's `agent-browser` CLI throughout implementation, not just at the end.
 
 Browser checks complement automated tests. Passing math tests does not prove the interface works; a screenshot alone does not prove the game rules work.
 
+## 5a. Snowdrift game mode — equal-value pairs
+
+User review: retain the visual style and practice questions, but add an actual game. Match equal-value pairs on falling snowflakes; missed matches build a drift over the window.
+
+- [x] Confirm equal-value pair matching with the user.
+- [x] Add an optional Snowdrift mode without removing existing practice modes.
+- [x] Test pair generation, matching, missed flakes, drift, victory, defeat, pause, and restart with controlled time (red–green).
+- [x] Render tappable falling flakes over a winter window, with visible selection and a rising drift.
+- [x] Add keyboard controls, pause/resume, low-motion play, and clear rules.
+- [x] Show a round summary with correct relationships and errors/misses.
+- [x] Add interface tests and keep the existing tests passing.
+- [x] Verify in a visible browser: matches, mistakes, timeout/drift, win/loss, pause, restart, keyboard controls, and narrow-screen layout.
+- [x] Inspect screenshots and record verification limits.
+- [x] Run all tests and production build; update README and verification notes.
+
+Initial tuning (subject to play review): three pairs / six flakes on screen; clear 12 pairs to win; eight drift units cover the window; each missed flake or incorrect pair adds one unit, and each cleared pair removes one. Flakes take 14 seconds to fall. Gameplay time stops while paused or the tab is hidden. Low-motion play keeps targets still with visible time-left bars; it does not silently turn the game into untimed practice.
+
+## 5b. Snowflake shapes, real pile, endless play, and streak clearing
+
+User requests: snowflake-shaped targets (about 12 randomly selected designs); piles composed of actual flakes; endless mode that starts slowly with fewer targets and grows in pace and math difficulty; bonus snow clearing after a clean streak. Confirmed math ceiling: bases through 30, squares/roots through 900.
+
+- [x] Confirm the endless math ceiling with the user.
+- [ ] Add 12 original six-armed SVG designs, random stable styles per flake, and readable labels without tile backgrounds.
+- [ ] Replace the solid bank with settled flakes that preserve their appearance and labels, stacking bottom-up in three columns.
+- [ ] Add endless mode alongside short Snowdrift and practice modes.
+- [ ] Begin endless play with two pairs and 24-second falls; increase toward four pairs and a capped 6.5-second fall time at snowfall boundaries.
+- [ ] Grow the math base range from 0–5 through 0–30 in steps, showing the current level and range.
+- [ ] Add streak/best-streak tracking; every fifth clean match clears up to four extra flakes. Errors and missed pairs reset the streak.
+- [ ] Limit the visible pile to 18 settled flakes; a full stack ends the game. Keep endless history bounded so long sessions do not grow memory without limit.
+- [ ] Red–green tests for drawings, pile identities and capacity, progression, streak/reset/bonus, pause, restart, and existing modes.
+- [ ] Verify shapes, visible piling and clearing, endless progression, keyboard/touch-sized controls, pause/reduced motion, and win/loss in a visible browser.
+- [ ] Run tests and build, inspect screenshots, and update play/verification notes.
+
+Initial tuning is provisional, not a proven learning progression. Gameplay targets retain a generous transparent hit area around the snowflake arms; shapes do not encode the correct partner. Settled flakes are visual pile contents, not extra match targets. Each ordinary correct pair still melts one settled flake, in addition to the streak bonus.
+
 ## 6. Review before expanding
 
 - [x] Share the verified first version and any known limitations.

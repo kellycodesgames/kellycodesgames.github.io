@@ -1,0 +1,20 @@
+// Original sixfold line drawings. A style is purely decorative, never a match clue.
+const ARMS = [
+  'M60 60V5 M60 18L49 8 M60 18L71 8 M60 34L44 20 M60 34L76 20',
+  'M60 60V4 M60 9L53 17L60 25L67 17Z M60 39L43 24 M60 39L77 24',
+  'M60 60V4 M60 16L48 10 M60 16L72 10 M60 28L45 18 M60 28L75 18 M60 40L42 27 M60 40L78 27',
+  'M60 60V4 M60 5L53 13L60 21L67 13Z M60 31L49 21L45 10 M60 31L71 21L75 10',
+  'M60 60V7 M60 7L47 23L60 34L73 23Z M60 41L44 35 M60 41L76 35',
+  'M60 60V3 M60 13L51 6 M60 13L69 6 M60 26L45 13L43 5 M60 26L75 13L77 5 M60 39L48 30 M60 39L72 30',
+  'M60 60V4 M60 12L54 7 M60 12L66 7 M60 26L46 18L45 7 M60 26L74 18L75 7 M60 40L42 33 M60 40L78 33',
+  'M60 60V6 M60 10L48 23L60 37L72 23Z M48 23H72 M60 43L42 37 M60 43L78 37',
+  'M60 60V3 M60 18L48 6 M60 18L72 6 M60 30L50 23L43 23 M60 30L70 23L77 23 M60 42L43 31 M60 42L77 31',
+  'M60 60V5 M60 5L54 13L60 22L66 13Z M60 35L45 22L45 12 M60 35L75 22L75 12 M60 43L48 36 M60 43L72 36',
+  'M60 60V3 M60 16L47 8L47 3 M60 16L73 8L73 3 M60 28L43 17 M60 28L77 17 M60 40L42 32L37 32 M60 40L78 32L83 32',
+  'M60 60V5 M60 6L50 18L60 30L70 18Z M60 38L47 29L40 15 M60 38L73 29L80 15 M60 45L42 39 M60 45L78 39',
+];
+
+export function snowflakeSvg(style = 0) {
+  if (!Number.isInteger(style) || style < 0 || style >= ARMS.length) throw new RangeError('Choose a snowflake style from 0 through 11.');
+  return `<svg class="flake-art" data-style="${style}" viewBox="0 0 120 120" aria-hidden="true" focusable="false">${Array.from({ length: 6 }, (_, arm) => `<g transform="rotate(${arm * 60} 60 60)"><path d="${ARMS[style]}"/></g>`).join('')}<circle class="flake-center" cx="60" cy="60" r="26"/></svg>`;
+}

@@ -1,8 +1,41 @@
 # Verification — Snowy Square Match
 
+Migration note: this historical game report moved into `games/snowday-math/`. Source paths are now relative to this workspace; its current URL is `/games/snowday-math/`, not the website root. The interrupted snowflake/endless changes have two known UI test failures (79 of 81 game tests pass), unchanged by migration. The new root catalog and nested-page checks are recorded in the repository-root `MIGRATION_VERIFICATION.md`. Older results below do not certify the unfinished changes.
+
 Checked 2026-12-12. This records observed results, not a claim that every device or use case works.
 
-## Automated tests: 38 passing
+## Snowdrift addition — current results
+
+The sections below this addition record the original practice-mode verification. Current total: **62 automated tests passing** across four files (38 original tests plus one integration test, 14 Snowdrift rule tests, and nine Snowdrift interface tests).
+
+### Red–green development
+
+- Snowdrift rules: 13 expected failures against empty behavior, then 13 passing. Refined the design to shuffled snowfalls rather than permanently paired screen slots: two new/changed assertions failed, then all 14 passed.
+- Snowdrift interface: nine expected failures against an empty mount function. Mode integration: one expected failure before adding the menu option and mount path.
+- After implementation, timer-cleanup assertions needed to distinguish game intervals from the simulated document's queued focus work. The integration test checks that the scheduled interval is actually cleared; the component test also checks no timers remain after flushing immediate document work.
+- Final test run: all 62 passed. Tests cover matching, deselection, wrong pairs, generation, drift bounds, expiry boundaries, win/loss, pause/resume, fresh restart, keyboard slots, low-motion positions, tab-hidden pause, and the return to existing practice modes.
+
+### Visible browser verification
+
+`GAME_URL=http://127.0.0.1:4173 node scripts/snowdrift-browser-check.mjs` completed **29 assertions** against the production preview using `agent-browser --headed`. The window is left open with the game paused.
+
+- Observed moving flakes; checked non-overlapping targets, pause freezing positions, and disabled paused targets.
+- Selected an incorrect pair and observed snow increase. Cleared its correct partner and observed snow decrease.
+- Cleared all 12 pairs with number keys and observed victory, review, and a clean restart.
+- Checked layouts at 390px and 320px, no horizontal overflow, and target dimensions at least 44px.
+- Checked stationary targets and device reduced-motion enforcement, including live preference changes.
+- Let real missed flakes build a full drift and observed defeat at eight snow units (about 27.8 seconds without input).
+- Confirmed the original practice answer field remains available after returning to mode selection.
+- Reported no browser JavaScript errors. Paused-game axe scan: zero violations, one incomplete category (contrast over gradients/artwork). This is not a complete accessibility review.
+- Inspected desktop playing/paused and mobile playing/loss screenshots under `verification/snowdrift-*`.
+
+One initial development-server run unexpectedly returned to setup during the keyboard flow; its cause was not established. The complete flow passed on the stable production preview. A subsequent browser test checked a media preference before its asynchronous change event finished; the script now waits for the resulting control state before asserting it. No game-state shortcuts or simulated timer jumps were used for the completed browser win/loss checks.
+
+### Remaining limits
+
+Physical phone/touch input, screen-reader use, full contrast review, and browsers other than this Chrome remain unverified. Game pacing is an initial tuning choice, not a validated learning progression. In-game reduced-motion play holds the targets still but keeps time pressure; untimed practice is still available separately. The main game clock automatically pauses on hidden tabs (covered by an interface test, not a real-tab browser check).
+
+## Original practice-mode automated tests: 38 passing
 
 `npm test`: 2 test files, 38 passing tests.
 

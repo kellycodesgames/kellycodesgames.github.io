@@ -1,0 +1,30 @@
+// Include every game workspace, even broken or unfinished experiments.
+// Adding a game means adding its card here; a test checks workspace coverage.
+export const games = [
+  {
+    id: 'snowday-math',
+    title: 'Snowday Math',
+    description: 'Match equal values in a snowy window, try endless winter, or slow down with focused math practice.',
+    href: '/games/snowday-math/',
+    cover: new URL('./snowday-math/assets/winter-room.svg', import.meta.url).href,
+    skills: ['Perfect squares', 'Square roots', 'Fast recognition'],
+    status: 'Prototype · work in progress',
+  },
+];
+
+export function validateCatalog(entries) {
+  const ids = new Set();
+  const links = new Set();
+  for (const game of entries) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(game.id ?? '')) throw new Error('Game IDs must be lowercase URL-safe names.');
+    if (ids.has(game.id) || links.has(game.href)) throw new Error(`Duplicate game: ${game.id}`);
+    if (game.href !== `/games/${game.id}/`) throw new Error(`Incorrect game route: ${game.id}`);
+    for (const field of ['title', 'description', 'status', 'cover']) {
+      if (typeof game[field] !== 'string' || !game[field].trim()) throw new Error(`Missing ${field}: ${game.id}`);
+    }
+    if (!Array.isArray(game.skills) || !game.skills.length || game.skills.some(skill => typeof skill !== 'string' || !skill.trim())) throw new Error(`Missing skills: ${game.id}`);
+    ids.add(game.id); links.add(game.href);
+  }
+  // Readiness is informative, never a reason to hide a prototype.
+  return entries;
+}
