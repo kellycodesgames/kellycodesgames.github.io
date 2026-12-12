@@ -1,0 +1,110 @@
+:root { font: 15px/1.4 'Trebuchet MS', system-ui, sans-serif; color: #f7f3e9; background: #203747; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; background: linear-gradient(145deg,#36526b,#162c3b); }
+main { max-width: 1140px; margin: auto; padding: 10px 20px; }
+.title-row, .track-heading, .card-top, .answer-actions, .progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.title-row { min-height: 44px; margin-bottom: 10px; }
+h1, h2, p { margin: 0; }
+h1, h2 { font: 400 36px/1.1 Georgia, serif; }
+h2 { font-size: 28px; }
+a, #race-status { color: #ffe0a1; }
+a { font-size: 13px; padding-block: 12px; }
+.game-layout { display: grid; grid-template-columns: minmax(0,1.75fr) minmax(340px,1fr); gap: 18px; }
+.track-panel, .game-card { border-radius: 16px; box-shadow: 0 13px 30px #0b24352e; }
+.track-panel { background: #1c354a; display: flex; flex-direction: column; justify-content: center; }
+.track-heading, .race-progress { padding: 14px 18px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.track svg { display: block; width: 100%; max-height: calc(100dvh - 200px); }
+.race-progress { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+.progress-row { grid-row: 1; font-size: 12px; }
+.progress-row span:first-child { font-weight: bold; }
+progress { width: 100%; height: 10px; border: none; border-radius: 5px; overflow: hidden; accent-color: #fb784a; }
+progress::-webkit-progress-bar { background: #dae6e9; }
+progress::-webkit-progress-value { background: #fb784a; }
+#opponent-progress { accent-color: #337dda; }
+#opponent-progress::-webkit-progress-value { background: #337dda; }
+.game-card { padding: clamp(15px,2vw,24px); background: #f7f3e9; color: #203c4b; display: flex; flex-direction: column; justify-content: center; gap: 12px; font-size: 14px; }
+.eyebrow, .number-label, #boost-title { color: #80512f; font-size: 11px; font-weight: bold; letter-spacing: 1.1px; }
+.timer { font-variant-numeric: tabular-nums; }
+button, input { border: 1px solid #72919a; padding: 8px 12px; border-radius: 9px; min-height: 44px; color: inherit; background: transparent; font: inherit; }
+button { font-weight: bold; cursor: pointer; white-space: nowrap; }
+button:hover { background: #deeced; }
+.primary { background: #a93e20; border-color: transparent; color: white; }
+.primary:hover { background: #853018; }
+:focus-visible { outline: 3px solid #d77d32; outline-offset: 2px; }
+#start-race { width: 100%; margin-top: 16px; }
+.game-card:has(#start-panel:not([hidden])) :is(.number-panel, .answer-form, .found-panel, .feedback, .boost-panel) { display: none; }
+#start-panel { order: 2; }
+.game-card:has(#start-panel[hidden]) :is(.instruction, h2) { display: none; }
+#race-actions, .answer-row { display: flex; gap: 9px; }
+#race-actions { order: 3; }
+#race-actions button { flex: 1; }
+.number-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; background: #fffdf7; padding: 10px 14px; border-radius: 10px; }
+#target-number { grid-row: span 2; font: 40px/1 Georgia, serif; color: #a93e20; }
+.answer-form label { display: block; margin-bottom: 4px; }
+input { background: white; width: 100%; min-width: 0; font-size: 18px; }
+.answer-actions { font-size: 12px; }
+.text-button { text-decoration: underline; border: none; padding-inline: 2px; }
+.factor-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.factor-chips span { border-radius: 12px; padding: 3px 7px; background: #d9e8e9; font-size: 12px; }
+.feedback { border-radius: 8px; background: #e1ebea; padding: 10px; min-height: 58px; overflow-wrap: anywhere; }
+.incorrect { background: #fee0d1; color: #833515; }
+.success { background: #d9ecdc; color: #174d38; }
+.boost-panel { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 10px; }
+.boost-icon { font-size: 25px; color: #a93e20; }
+.boost-panel small { display: block; }
+.boost-panel progress { grid-column: 1 / -1; height: 6px; }
+@media (max-height: 640px), (max-width: 920px) {
+  main { padding: 4px 10px; }
+  .title-row { margin-bottom: 4px; }
+  h1, h2 { font-size: 26px; }
+  .game-layout { gap: 10px; }
+  .game-card { gap: 6px; padding: 12px; font-size: 13px; }
+  .track-heading, .race-progress { padding: 8px 10px; }
+  .progress-row { font-size: 10px; gap: 3px; }
+  .number-panel { padding: 5px 10px; }
+  .feedback { padding: 6px; min-height: 46px; }
+  .track svg { max-height: calc(100dvh - 155px); }
+  .answer-form label, .found-panel .number-label { position: absolute; clip-path: inset(50%); }
+  .factor-chips { margin-top: 0; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .game-layout { grid-template-columns: minmax(0,1fr); }
+  .track svg { max-height: min(37dvh, max(110px, 100dvh - 500px)); }
+  .race-progress { column-gap: 10px; }
+  .game-card { gap: 5px; padding: 10px; }
+  .answer-actions p, .card-top .eyebrow { display: none; }
+  .answer-actions { justify-content: flex-end; }
+  .answer-actions button { min-height: 32px; }
+  .game-card:has(#start-panel[hidden]) { display: grid; grid-template-columns: auto 1fr; }
+  .game-card:has(#start-panel[hidden]) > * { grid-column: 1 / -1; }
+  .game-card:has(#start-panel[hidden]) .card-top { grid-area: 3 / 1; z-index: 1; }
+  .game-card:has(#start-panel[hidden]) .number-panel { grid-row: 1; }
+  .game-card:has(#start-panel[hidden]) .answer-form { display: contents; }
+  .answer-row { grid-area: 2 / 1 / 3 / -1; }
+  .answer-actions { grid-area: 3 / 2; }
+  .game-card:has(#start-panel:not([hidden])) .card-top { display: none; }
+}
+@media (max-width: 420px) and (max-height: 685px) {
+  .progress-row strong, .boost-icon { display: none; }
+  .track-heading, .race-progress { padding: 4px 9px; }
+  .track svg { max-height: calc(100dvh - 462px); }
+  .game-card { gap: 3px; padding: 7px 10px; }
+  .factor-chips span { padding: 2px 5px; }
+  .boost-panel { display: flex; gap: 4px; }
+  .boost-panel progress { width: 18%; }
+  .feedback { font-size: 12px; min-height: 0; }
+  .number-panel { padding-block: 2px; }
+}
+@media (max-height: 470px) {
+  .game-layout { grid-template-columns: minmax(0,1.25fr) minmax(248px,1fr); }
+  .game-card { padding: 8px; font-size: 12px; gap: 4px; }
+  .answer-actions p, .boost-icon, .progress-row strong { display: none; }
+  .boost-panel { display: flex; }
+  .boost-panel progress { width: 22%; }
+  .answer-actions { justify-content: flex-end; }
+  button, input { min-height: 34px; padding: 4px 8px; }
+  .number-panel { padding-block: 2px; }
+  .feedback { min-height: 38px; }
+  .track svg { max-height: calc(100dvh - 142px); }
+}

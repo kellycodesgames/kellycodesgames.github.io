@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-label="Factor Sprint mountain oval. You race in orange against the blue computer skater.">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#415e80"/><stop offset="1" stop-color="#a6cddd"/></linearGradient>
+<linearGradient id="ice" x2=".1" y2="1"><stop stop-color="#f5fdff"/><stop offset="1" stop-color="#a0cbdf"/></linearGradient>
+<pattern id="checks" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="white"/><path d="M0 0h10v10H0zM10 10h10v10H10z" fill="#24435d"/></pattern>
+<g id="athlete"><g stroke="#183750" stroke-linejoin="round" stroke-linecap="round">
+<!-- Extended back leg and bent lead leg -->
+<path fill="#244866" stroke-width="6" d="M325 198Q298 194 277 234L231 286 120 331 130 350 262 316 351 239Z"/>
+<path d="M137 335l105-35 52-54" stroke="#a8e0e9" stroke-width="7" fill="none"/>
+<path fill="#163650" stroke-width="6" d="M307 189Q270 239 332 255L417 270 359 339 382 351 464 274Q481 253 451 239L363 196Z"/>
+<path d="M328 230l111 26-65 82" stroke="#45789d" stroke-width="8" fill="none"/>
+<path fill="#142e43" stroke-width="6" d="M118 330L92 357 158 356 132 341ZM365 333l-17 25h84q-6-13-36-15l-14-9Z"/>
+<path d="M76 366h94l9-4m149 5h113l9-5" fill="none" stroke-width="6"/>
+<!-- Racing suit -->
+<path fill="currentColor" stroke-width="6" d="M298 204Q321 155 414 130Q470 108 491 149L475 183 358 231Q320 228 298 204Z"/>
+<path fill="#ffcb83" stroke="none" d="M331 173l34-18 39 54-23 9Z"/>
+<path fill="#f2fbff" stroke="none" d="M351 162l12-6 39 53-12 5Z"/>
+<path d="M442 144l-102-18-86 34" fill="none" stroke-width="30"/>
+<path d="M443 143l-102-18-65 25" fill="none" stroke="#42789c" stroke-width="13"/>
+<path d="M460 162l55 63 66-34" stroke-width="30" fill="none"/>
+<path d="M465 163l51 60 42-21" stroke="currentColor" stroke-width="17" fill="none"/>
+<path d="M574 194l20-13" stroke-width="22"/>
+<path d="M463 136Q453 107 495 97Q546 90 541 135l-14 35-36-4Z" fill="#234866" stroke-width="6"/>
+<path d="M468 122Q469 88 510 91Q542 94 547 118Z" fill="currentColor" stroke-width="5"/>
+<path d="M501 131l44-4-12 17-27 2Z" stroke="none" fill="#baf5ff"/>
+<path d="M517 149l19-3-10 18Z" fill="#ffba88" stroke="none"/>
+</g></g>
+</defs>
+<rect width="900" height="560" fill="#52738d"/>
+<g transform="translate(0 -18) scale(1.185 .78)"><path fill="url(#sky)" d="M0 0h760v205H0z"/>
+<circle cx="613" cy="76" r="38" fill="#ffe4ab"/>
+<path fill="#809fbc" d="M0 134L112 57l91 75 61-32 109 55L513 72l75 62L698 59l62 61v94H0Z"/>
+<path fill="#daecf5" d="M44 104l68-47 64 53-55-25-12 13-8-18ZM468 99l45-27 43 36-38-16-14 6 3-11ZM642 97l56-38 39 38-43-17-15 14 3-11Z"/>
+<path fill="#426780" d="M0 109l185 57 88-37 213 43 121-31 51 4 102-34v129H0Z"/>
+<path stroke="#e0f3ff" stroke-width="6" fill="#25465e" d="M-4 172Q360 220 764 152v93H-4Z"/>
+</g>
+<rect x="24" y="95" width="852" height="450" rx="225" fill="#284760"/>
+<rect x="24" y="86" width="852" height="450" rx="225" fill="url(#ice)" stroke="#f3fbff" stroke-width="7"/>
+<rect x="39" y="101" width="822" height="420" rx="210" fill="none" stroke="#ec7053" stroke-width="4"/>
+<rect x="103" y="165" width="694" height="292" rx="146" fill="none" stroke="#fff" stroke-width="5"/>
+<rect x="167" y="229" width="566" height="164" rx="82" fill="#39617c" stroke="#6896ad" stroke-width="6"/>
+<rect x="177" y="239" width="546" height="144" rx="72" fill="none" stroke="#87abbc" stroke-width="2"/>
+<path fill="url(#checks)" d="M440 397h20v122h-20Z"/>
+<g fill="#ed6946" stroke="#fff" stroke-width="2"><circle cx="249.0" cy="457.0" r="5"/><circle cx="193.1" cy="445.9" r="5"/><circle cx="145.8" cy="414.2" r="5"/><circle cx="114.1" cy="366.9" r="5"/><circle cx="103.0" cy="311.0" r="5"/><circle cx="114.1" cy="255.1" r="5"/><circle cx="145.8" cy="207.8" r="5"/><circle cx="193.1" cy="176.1" r="5"/><circle cx="249.0" cy="165.0" r="5"/><circle cx="651.0" cy="457.0" r="5"/><circle cx="706.9" cy="445.9" r="5"/><circle cx="754.2" cy="414.2" r="5"/><circle cx="785.9" cy="366.9" r="5"/><circle cx="797.0" cy="311.0" r="5"/><circle cx="785.9" cy="255.1" r="5"/><circle cx="754.2" cy="207.8" r="5"/><circle cx="706.9" cy="176.1" r="5"/><circle cx="651.0" cy="165.0" r="5"/></g>
+<g font-family="Trebuchet MS, sans-serif" text-anchor="middle" font-weight="bold">
+<text x="450" y="287" font-size="18" letter-spacing="5" fill="#c6e2ee">WINTER OVAL</text>
+<text id="lap" x="450" y="344" font-size="46" fill="#fff7dd">LAP 1 / 3</text>
+</g>
+<g id="you" transform="translate(450 491)" color="#ef633e">
+<ellipse cy="3" rx="48" ry="5" fill="#426581" opacity=".3"/>
+<g class="stride"><use href="#athlete" transform="scale(.22) translate(-335 -366)"/></g>
+</g>
+<g id="cpu" transform="translate(450 423)" color="#196dd0">
+<ellipse cy="3" rx="48" ry="5" fill="#426581" opacity=".3"/>
+<g class="stride"><use href="#athlete" transform="scale(.22) translate(-335 -366)"/></g>
+</g>
+</svg>

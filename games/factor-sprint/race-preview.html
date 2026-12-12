@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factor Sprint · Race preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#36526b,#162c3b) fixed;color:#f7f3e9;font:15px/1.4 'Trebuchet MS',system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:12px 20px}header,.row,.controls,form{display:flex;align-items:center;gap:10px}header,.row{justify-content:space-between}header{margin-bottom:12px;min-height:44px}h1,h2,p{margin:0}h1,h2{font:normal 36px/1.1 Georgia,serif}a{color:#ffe2ab;font-size:13px}.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(292px,1fr);gap:18px}section{border-radius:18px;overflow:hidden;box-shadow:0 13px 30px #0b24352e}.ice{background:#1c354a;display:flex;flex-direction:column;justify-content:center}.row{font-size:13px;padding:13px 18px;font-variant-numeric:tabular-nums}.row b{color:#ffe0a1}#track svg{display:block;width:100%;max-height:calc(100dvh - 187px);min-height:210px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:12px 18px 18px}.stats label{font-size:13px;font-weight:700}output{float:right;font-weight:400;font-variant-numeric:tabular-nums}progress{display:block;width:100%;height:9px;margin-top:6px;accent-color:#fa784c}#cpu-meter{accent-color:#63b4ff}.panel{background:#f7f3e9;color:#203c4b;padding:clamp(16px,2vw,26px);display:flex;flex-direction:column;justify-content:center;gap:14px}.kicker{font-size:11px;font-weight:bold;letter-spacing:1.7px;color:#855137}#target{color:#af3e1d;font-weight:bold}#hint,#found{font-size:14px}#found{color:#425d67;overflow-wrap:anywhere}input,button{font:inherit;border-radius:9px;min-height:44px}input{background:white;border:1px solid #8aabb3;min-width:0;width:100%;padding:6px 10px;font-size:20px}button{border:1px solid #72919a;padding:8px 13px;color:#244456;background:transparent;cursor:pointer;font-weight:bold;white-space:nowrap}button:hover{background:#deeced}.primary{background:#a93e20;border-color:#a93e20;color:white}.primary:hover{background:#883317}.controls button{flex:1}button:disabled,input:disabled{opacity:.6;cursor:default}#message{background:#e1ebea;color:#244b57;border-radius:9px;padding:12px;font-size:14px;min-height:64px}#message.win{background:#c6ead2;color:#164536}#message.loss{background:#fee0d1;color:#833515}.pace{font-size:13px;display:flex;justify-content:space-between;color:#3c5c66}.pace strong{color:#a53a1a}[hidden]{display:none!important}:focus-visible{outline:3px solid #d77d32;outline-offset:2px}
+@media(max-height:605px){main{padding:4px 12px}header{margin-bottom:4px}h1,h2{font-size:28px}.panel{padding:14px;gap:8px}.row,.stats{padding:8px 12px}#track svg{max-height:calc(100dvh - 154px)}#message{padding:8px;min-height:52px}}
+@media(max-width:740px) and (orientation:portrait){main{padding:5px 10px}header{margin-bottom:5px}.grid{grid-template-columns:1fr;gap:9px}h1,h2{font-size:26px}.panel{padding:12px;gap:8px}.row,.stats{padding:8px 11px}.stats label,.row{font-size:12px}#track svg{min-height:0;max-height:38dvh}.kicker{display:none}#message{padding:8px;min-height:52px}.controls button{font-size:14px;padding:6px}.panel:has(form:not([hidden])) #hint{display:none}}
+@media(max-height:480px) and (orientation:landscape){.grid{gap:8px;grid-template-columns:minmax(0,1.4fr) minmax(252px,1fr)}.panel{padding:9px;gap:5px}.kicker,.panel:has(form:not([hidden])) #hint{display:none}button,input{font-size:13px;padding:4px;min-height:36px}.row,.stats{padding:4px 7px;gap:6px}.stats label,.row,#message,#found{font-size:12px}#track svg{min-height:0;max-height:calc(100dvh - 128px)}#message{min-height:38px;padding:4px}}
+@media(max-width:740px) and (max-height:660px) and (orientation:portrait){#track svg{max-height:calc(100dvh - 430px)}.row,.stats{padding:4px 8px}.panel{gap:5px;padding:9px}#hint,#found,#message{font-size:13px}#message{min-height:0;padding:6px}}
+</style>
+</head>
+<body><main>
+<header><h1>Factor Sprint</h1><a href="./">Back to game</a></header>
+<div class="grid">
+<section class="ice" aria-label="Race track">
+<div class="row"><span>3,000 m · Race preview</span><b id="lead">Ready</b></div>
+<div id="track"></div>
+<div class="stats">
+<label>YOU <output id="you-m">0 m</output><progress id="you-meter" max="3000" value="0"></progress></label>
+<label>CPU <output id="cpu-m">0 m</output><progress id="cpu-meter" max="3000" value="0"></progress></label>
+</div></section>
+<section class="panel" aria-label="Race controls">
+<p class="kicker" id="mode">THREE LAPS · TWO RACERS</p>
+<h2 id="heading">Race the computer</h2>
+<p id="hint">You’re in orange. Enter factors one at a time to build speed. Find them all for a burst. Wrong or repeated factors slow you down.</p>
+<form hidden><input id="answer" aria-label="Enter a factor" placeholder="Factor" autocomplete="off" inputmode="numeric" maxlength="8"><button class="primary">Enter ↵</button></form>
+<p id="found" hidden></p>
+<div class="pace" hidden><span id="speed"></span><strong id="burst"></strong></div>
+<p id="message" role="status">The blue skater varies their pace and makes a push on the last lap.</p>
+<div class="controls" id="ready"><button class="primary" id="start">Start race</button><button id="demo">Watch demo</button></div>
+<div class="controls" id="running" hidden><button id="next" title="New number (N)">New · N</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
+</section></div></main>
+<script type="module" src="./src/race-preview.js"></script>
+</body></html>

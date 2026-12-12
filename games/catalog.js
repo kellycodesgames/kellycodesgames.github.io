@@ -19,6 +19,15 @@ export const games = [
     skills: ['Vocabulary in context', 'Word meanings', 'Reading comprehension'],
     status: 'Prototype · playable build',
   },
+  {
+    id: 'factor-sprint',
+    title: 'Factor Sprint',
+    description: 'Enter every factor as you race; factor-rich numbers trigger a bigger speed burst.',
+    href: '/games/factor-sprint/',
+    cover: new URL('./factor-sprint/assets/factor-sprint-cover.svg', import.meta.url).href,
+    skills: ['Factor fluency', 'Speed strategy', 'Race against a computer'],
+    status: 'Playable prototype · work in progress',
+  },
 ];
 
 export function validateCatalog(entries) {
