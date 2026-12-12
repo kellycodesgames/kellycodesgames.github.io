@@ -1,5 +1,7 @@
 # Kelly Games — Prototype Arcade
 
+[![Deploy to GitHub Pages](https://github.com/kellycodesgames/kellycodesgames.github.io/actions/workflows/deploy.yml/badge.svg)](https://github.com/kellycodesgames/kellycodesgames.github.io/actions/workflows/deploy.yml)
+
 One website for a collection of prototype learning games. The landing page is the playtest catalog: **every game belongs in it, including unfinished or broken prototypes**. Status labels explain readiness; they never hide a game.
 
 ## Run the whole arcade
@@ -96,4 +98,4 @@ Viewport checks are not physical-phone tests. Automated accessibility scans are 
 
 ## Hosting
 
-Publish the entire root `dist/` folder, not an individual workspace. The build contains `/index.html` and a nested HTML entry for every registered game. Use a host that serves directory `index.html` pages. Public deployment and hosting under a URL subpath have not been verified; the current routes assume the website root.
+The site is live at **https://kellycodesgames.github.io/**. Every push to `main` runs `.github/workflows/deploy.yml`, which tests and builds the full site, then publishes the entire root `dist/` folder to GitHub Pages — not an individual workspace. The build contains `/index.html` and a nested HTML entry for every registered game. The current routes assume the website root; hosting under a URL subpath has not been verified.
