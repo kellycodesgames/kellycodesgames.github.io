@@ -1,8 +1,8 @@
-# Snowday Math
+# Snowfall
 
 An independent math-fluency arcade for prerequisite practice related to the Hunter College High School admissions test. Not affiliated with Hunter, and not a full exam-preparation course.
 
-The first playable game is **Snowy Square Match**, with **Snowdrift**, a falling-snowflake matching game, alongside the original practice modes. It mixes squares and principal square roots with original snow-themed artwork. Other games are placeholders pending review.
+**Snowfall** includes **Snowdrift**, a falling-snowflake matching game, alongside the original practice modes. It mixes squares and principal square roots with original snow-themed artwork. Other games are placeholders pending review.
 
 ## Run inside the shared arcade
 
@@ -10,21 +10,23 @@ From the **repository root**, run `just install` and `just dev` (or `npm ci` and
 
 This workspace does not start its own server. The root Vite process serves every prototype. Game source, assets, tests, and notes live here for organization. Keep the root lockfile; do not create a workspace lockfile.
 
-## In-progress gameplay changes
+## Snowdrift modes
 
-The snowflake drawings, actual-flake pile, endless mode through base 30 (squares to 900), and clean-streak clearing were being developed when the repository migration was requested. They remain accessible for testing, not claimed complete. Two Snowdrift UI tests failed before and after migration; see the root `MIGRATION_VERIFICATION.md`.
+Snowdrift is available as a short game and as **Endless Winter**, alongside the original untimed and timed practice modes. Targets are original six-armed snowflake drawings with independent sideways drift, randomized fall heights, and randomized spawn positions in the top quarter of the window. Spawn spacing avoids overlaps. Math labels use high-contrast badges that remain legible across all drawings. Missed flakes settle in a randomized, staggered jumble that spreads along the bottom and grows upward rather than forming vertical columns; each flake keeps its design, label, and live size. The pile holds 18 flakes, and a full pile ends the game.
 
-Short Snowdrift now uses an 18-flake pile. Endless begins with two pairs, expands its range and pace at snowfall boundaries, and does not stop after 12 matches. Every fifth clean match can clear four extra piled flakes. The historical short-game notes below describe the earlier verified version; full verification of these latest changes is still pending.
+Both Snowdrift modes begin with four visible flakes and refill quickly, one at a time, to a maximum of six. Spawn intervals are randomized (about 0.14–0.48 seconds) and tighten with pace. Short-game flakes fall in 10 seconds. Endless Winter begins with 18-second falls; every five matches it increases the number range and pace, eventually reaching three pairs, 6.5-second falls, and bases through 30 (squares through 900). Every fifth clean match melts the ordinary flake and up to four extra piled flakes. Wrong pairs and misses reset the streak. This is provisional practice tuning, not a validated learning sequence.
+
+See `VERIFICATION.md` for current automated and visible-browser results and known limits.
 
 ## Play Snowdrift
 
 Choose **Snowdrift · short game** in the mode menu, choose a range, and start.
 
 - Tap two equal-value flakes, such as `7²` and `49`, or `√81` and `9`. Tap a selected flake again to deselect it.
-- Three pairs arrive in each snowfall, with shuffled positions. Clear 12 pairs to win.
+- Start with four flakes; fast individual spawns refill the window to six. New flakes begin in the top quarter with clear spacing. Clear 12 pairs to win.
 - Each missed flake adds one snow unit. An incorrect pair adds one. A correct pair melts one unit if snow has built up. The current prototype ends when 18 flakes fill the pile.
-- Flakes take up to 14 seconds to land. Their bars show time remaining.
-- Keys **1–6** select the numbered targets. **Space** pauses when the window is focused. Native buttons also support Tab and Enter.
+- Flakes take 10 seconds to land in short mode. Their bars show time remaining.
+- Keys **1–8** select the numbered targets. **Space** pauses when the window is focused. Native buttons also support Tab and Enter.
 - **Pause** freezes the clock. Leaving the tab automatically pauses; choose Resume when ready.
 - **Still flakes** keeps targets stationary while their time bars continue. It is enabled and required when the device requests reduced motion.
 - After a win or loss, review the math or play again.
@@ -52,7 +54,7 @@ just build                                   # whole site, root dist/
 just preview                                 # shared production preview
 ```
 
-The two known in-progress UI failures remain visible in both game-only and collection test runs.
+The current repository test run has 101 passing tests. The former Snowdrift UI failures are resolved.
 
 Red–green development means writing a test first, confirming it fails for the expected reason, then implementing the behavior and running it again. See `VERIFICATION.md` for the checks actually completed.
 
@@ -65,16 +67,16 @@ npm install -g agent-browser
 agent-browser install
 ```
 
-These game-specific scripts are retained with their history. The old Snowdrift browser script still assumes the earlier eight-unit game and needs updating when gameplay work resumes; it is not the migration check. For current catalog/navigation checks, run `just browser-check` from the root. To run the original practice script, change into this workspace first.
+For current Snowdrift interaction checks, run the workspace browser script below. For catalog/navigation checks, run `just browser-check` from the root. The original practice script remains available separately.
 
 With the shared server running and a desktop display available:
 
 ```sh
 node scripts/browser-check.mjs            # original practice flow
-node scripts/snowdrift-browser-check.mjs  # Snowdrift win, loss, controls, layouts
+GAME_URL=http://127.0.0.1:4173/games/snowday-math/ npm run browser-check:snowdrift --workspace @kelly-games/snowday-math
 ```
 
-Both scripts **always use a visible (`--headed`) browser**, pause briefly between interactions so you can follow along, and leave the window open afterward. Each uses its own browser session. The practice script includes a real 60-second countdown; Snowdrift waits for a real snowdrift loss. Allow a few minutes. They overwrite screenshots and reports under `verification/`.
+The scripts **always use a visible (`--headed`) browser** and leave the window open afterward. The Snowdrift check uses real time for landings and progression, observes both short-game and endless losses, tests bonus clearing and controls, and writes screenshots and reports under `verification/`. Allow several minutes.
 
 To test a different local server:
 

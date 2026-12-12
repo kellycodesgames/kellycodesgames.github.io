@@ -134,25 +134,34 @@ User review: retain the visual style and practice questions, but add an actual g
 - [x] Inspect screenshots and record verification limits.
 - [x] Run all tests and production build; update README and verification notes.
 
-Initial tuning (subject to play review): three pairs / six flakes on screen; clear 12 pairs to win; eight drift units cover the window; each missed flake or incorrect pair adds one unit, and each cleared pair removes one. Flakes take 14 seconds to fall. Gameplay time stops while paused or the tab is hidden. Low-motion play keeps targets still with visible time-left bars; it does not silently turn the game into untimed practice.
+Current short-game tuning (subject to play review): up to three pairs on screen, with four flakes visible at the start; new flakes arrive individually at randomized intervals; clear 12 pairs to win; the pile holds 18 flakes; each missed flake or incorrect pair adds one unit, and each cleared pair removes one. Flakes take 10 seconds to fall. Gameplay time stops while paused or the tab is hidden. Low-motion play keeps targets still with visible time-left bars; it does not silently turn the game into untimed practice.
 
 ## 5b. Snowflake shapes, real pile, endless play, and streak clearing
 
 User requests: snowflake-shaped targets (about 12 randomly selected designs); piles composed of actual flakes; endless mode that starts slowly with fewer targets and grows in pace and math difficulty; bonus snow clearing after a clean streak. Confirmed math ceiling: bases through 30, squares/roots through 900.
 
 - [x] Confirm the endless math ceiling with the user.
-- [ ] Add 12 original six-armed SVG designs, random stable styles per flake, and readable labels without tile backgrounds.
-- [ ] Replace the solid bank with settled flakes that preserve their appearance and labels, stacking bottom-up in three columns.
-- [ ] Add endless mode alongside short Snowdrift and practice modes.
-- [ ] Begin endless play with two pairs and 24-second falls; increase toward four pairs and a capped 6.5-second fall time at snowfall boundaries.
-- [ ] Grow the math base range from 0–5 through 0–30 in steps, showing the current level and range.
-- [ ] Add streak/best-streak tracking; every fifth clean match clears up to four extra flakes. Errors and missed pairs reset the streak.
-- [ ] Limit the visible pile to 18 settled flakes; a full stack ends the game. Keep endless history bounded so long sessions do not grow memory without limit.
-- [ ] Red–green tests for drawings, pile identities and capacity, progression, streak/reset/bonus, pause, restart, and existing modes.
-- [ ] Verify shapes, visible piling and clearing, endless progression, keyboard/touch-sized controls, pause/reduced motion, and win/loss in a visible browser.
-- [ ] Run tests and build, inspect screenshots, and update play/verification notes.
+- [x] Add 12 original six-armed SVG designs, random stable styles per flake, and readable labels without tile backgrounds.
+- [x] Replace the solid bank with settled flakes that preserve their appearance, labels, and scale, forming a randomized staggered jumble that spreads across the bottom and rises without vertical columns.
+- [x] Add endless mode alongside short Snowdrift and practice modes.
+- [x] Begin endless play with two pairs (four visible flakes) and 18-second falls; increase toward three pairs (six flakes) and a capped 6.5-second fall time as matches are made.
+- [x] Grow the math base range from 0–5 through 0–30 in steps, showing the current level and range.
+- [x] Add streak/best-streak tracking; every fifth clean match clears up to four extra flakes. Errors and missed pairs reset the streak.
+- [x] Limit the visible pile to 18 settled flakes; a full stack ends the game. Keep endless history bounded so long sessions do not grow memory without limit.
+- [x] Red–green tests for drawings, pile identities and capacity, progression, streak/reset/bonus, pause, restart, and existing modes.
+- [x] Verify shapes, visible piling and clearing, endless progression, keyboard/touch-sized controls, pause/reduced motion, and win/loss in a visible browser.
+- [x] Run tests and build, inspect screenshots, and update play/verification notes.
 
 Initial tuning is provisional, not a proven learning progression. Gameplay targets retain a generous transparent hit area around the snowflake arms; shapes do not encode the correct partner. Settled flakes are visual pile contents, not extra match targets. Each ordinary correct pair still melts one settled flake, in addition to the streak bonus.
+
+### 5c. Continuous snowfall, spawn spacing, and randomized pile
+
+- [x] Start with four targets, refill rapidly with individually randomized spawns, and cap the active population at six.
+- [x] Place every spawn inside the top quarter with separated positions; shorten falls (10 seconds short mode; 18 seconds at Endless level one) and tighten spawn intervals with progression.
+- [x] Reduce live target size, preserve each flake's exact rendered dimensions when it settles, and build a random, staggered pile that rises from the bottom rather than forming columns.
+- [x] Add red–green rules/UI coverage for spawn cadence, population, top-quarter origins, overlap avoidance, pile jumble, shorter falls, and settled/live size consistency.
+- [x] Verify on a visible headed browser: real landings, randomized continuous progression, live target spacing, mobile layouts, and level-one/level-eight counts.
+- [x] Update the final verification report; the workspace tests pass. Whole-repository tests were attempted, with five unrelated failures in the separate Abominable prototype documented in `VERIFICATION.md`.
 
 ## 6. Review before expanding
 

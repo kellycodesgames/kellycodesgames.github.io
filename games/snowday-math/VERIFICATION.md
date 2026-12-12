@@ -1,14 +1,22 @@
 # Verification — Snowy Square Match
 
-Migration note: this historical game report moved into `games/snowday-math/`. Source paths are now relative to this workspace; its current URL is `/games/snowday-math/`, not the website root. The interrupted snowflake/endless changes have two known UI test failures (79 of 81 game tests pass), unchanged by migration. The new root catalog and nested-page checks are recorded in the repository-root `MIGRATION_VERIFICATION.md`. Older results below do not certify the unfinished changes.
+Migration note: this report moved into `games/snowday-math/`; the game URL is `/games/snowday-math/`. The root migration baseline is in `MIGRATION_VERIFICATION.md`.
 
 Checked 2026-12-12. This records observed results, not a claim that every device or use case works.
 
-## Snowdrift addition — current results
+## Continuous snowfall and size follow-up — current results
 
-The sections below this addition record the original practice-mode verification. Current total: **62 automated tests passing** across four files (38 original tests plus one integration test, 14 Snowdrift rule tests, and nine Snowdrift interface tests).
+- Snowday Math workspace tests: **88 passed** across five files. Root `npm run build`: passed. The previous whole-repository test run reported five unrelated failures in `games/abominable/` (one vocabulary-response assertion and four UI setup errors); those files were left untouched and the whole repository was not rerun for this follow-up.
+- The visible headed `snowdrift-finish` browser check ran against the production preview at `http://127.0.0.1:4173/games/snowday-math/`; all **69 assertions** passed with no browser JavaScript errors. The browser was left open with the game paused.
+- Both modes start with four targets and rapidly refill individually to a maximum of six (spawn intervals 0.14–0.48 seconds, tightening with pace). Spawn origins are randomized within the top quarter and separated; active flakes reflow safely on window resize. Short falls are 10 seconds; Endless starts at 18 seconds and progresses to 6.5 seconds.
+- The pile now forms a randomized, staggered jumble across the bottom, rising as it grows instead of forming vertical columns. Observed all 12 drawing styles; five real-time landings retained identity, label, style, and exact live width/height. The 18-flake pile ended both modes; twelve keyboard matches won; restart worked.
+- Visible play reached Endless level 8 (three pairs/six flakes, bases 0–30, squares through 900). Five clean matches cleared four extra flakes; a wrong pair broke the streak. Targets stayed separate and in-window at desktop, 390px, and 320px; math labels remained readable. Reduced-motion, tab-switch auto-pause, and both original practice modes passed.
+- Inspected current desktop playing/pile and mobile level-eight screenshots. Axe reported **0 violations**, 35 passes, and one incomplete contrast category over gradients/artwork; this is not a complete contrast review or accessibility certification.
+- Root `just browser-check` passed all 15 checks on both the development and production preview in the earlier repository verification; it was not rerun for this game-only follow-up.
 
-### Red–green development
+Remaining limits: physical touch devices, screen readers, Safari/Firefox, full gradient/artwork contrast review, public hosting, and empirical validation of endless difficulty pacing have not been tested. The historical results below describe earlier stages and are not current test totals.
+
+### Historical red–green implementation evidence
 
 - Snowdrift rules: 13 expected failures against empty behavior, then 13 passing. Refined the design to shuffled snowfalls rather than permanently paired screen slots: two new/changed assertions failed, then all 14 passed.
 - Snowdrift interface: nine expected failures against an empty mount function. Mode integration: one expected failure before adding the menu option and mount path.

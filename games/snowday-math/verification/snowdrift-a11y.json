@@ -3,9 +3,9 @@
   "data": {
     "axeVersion": "4.12.1",
     "counts": {
-      "inapplicable": 51,
+      "inapplicable": 54,
       "incomplete": 1,
-      "passes": 38,
+      "passes": 35,
       "violations": 0
     },
     "incomplete": [
@@ -14,55 +14,20 @@
         "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
         "id": "color-contrast",
         "impact": "serious",
-        "nodeCount": 20,
+        "nodeCount": 3,
         "nodes": [
           {
             "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<a class=\"brand\" href=\"./\" aria-label=\"Snowday Math home\"><span class=\"brand-mark\" aria-hidden=\"true\">❄</span> snowday <span class=\"brand-sub\">/ math arcade</span></a>",
-            "target": [
-              "a"
-            ]
-          },
-          {
-            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<span class=\"brand-sub\">/ math arcade</span>",
-            "target": [
-              ".brand-sub"
-            ]
-          },
-          {
-            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<span class=\"header-note\">A little practice. A clearer mind.</span>",
-            "target": [
-              ".header-note"
-            ]
-          },
-          {
-            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<p class=\"eyebrow\">THE FLUENCY COLLECTION · 01</p>",
-            "target": [
-              ".intro > .eyebrow"
-            ]
-          },
-          {
-            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<h1>Snowy Square Match<span class=\"title-star\" aria-hidden=\"true\">✳</span></h1>",
+            "html": "<h1>Snowfall<span class=\"title-star\" aria-hidden=\"true\">✳</span></h1>",
             "target": [
               "h1"
             ]
           },
           {
             "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<p>Find your rhythm with squares &amp; square roots.</p>",
+            "html": "<a class=\"arcade-link\" href=\"/\">← All games</a>",
             "target": [
-              ".intro > p:nth-child(3)"
-            ]
-          },
-          {
-            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
-            "html": "<span class=\"room-caption\">WINTER STUDY SESSION</span>",
-            "target": [
-              ".room-caption"
+              "a"
             ]
           },
           {
@@ -70,20 +35,6 @@
             "html": "<div id=\"window-overlay\" class=\"window-overlay\">Paused. The snow can wait.</div>",
             "target": [
               "#window-overlay"
-            ]
-          },
-          {
-            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<p class=\"eyebrow\">NEXT IN THE COLLECTION · NOT PLAYABLE YET</p>",
-            "target": [
-              ".collection > .eyebrow"
-            ]
-          },
-          {
-            "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
-            "html": "<div><span>02 /</span> Factor Finder <small>Factors &amp; divisibility</small></div>",
-            "target": [
-              ".collection-grid > div:nth-child(1)"
             ]
           }
         ],
@@ -114,7 +65,7 @@
       "reused": true,
       "saveStatus": "not_attempted"
     },
-    "url": "http://127.0.0.1:4173/",
+    "url": "http://127.0.0.1:4173/games/snowday-math/",
     "violations": []
   },
   "error": null

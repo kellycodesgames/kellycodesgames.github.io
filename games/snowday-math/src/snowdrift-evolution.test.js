@@ -3,13 +3,32 @@ import { createDrift, chooseFlake, advanceDrift, pauseDrift, resumeDrift } from 
 import { questionPool } from './game.js';
 import { snowflakeSvg } from './snowflake-art.js';
 const start = options => createDrift({ now: 0, random: () => 0.37, ...options });
-function match(game, now = 0) {
-  const a = game.flakes[0]; const b = game.flakes.find(f => f.id !== a.id && f.value === a.value);
-  chooseFlake(game, a.id, now); return chooseFlake(game, b.id, now);
+function waitFor(game, predicate) {
+  let result = predicate();
+  while (!result && game.status === 'playing' && game.nextSpawnAt !== null) {
+    advanceDrift(game, game.lastAt + Math.max(1, game.nextSpawnAt - game.elapsedMs));
+    result = predicate();
+  }
+  return result;
+}
+function match(game, now = game.lastAt) {
+  const pair = waitFor(game, () => {
+    const a = game.flakes.find(f => game.flakes.some(b => b.id !== f.id && b.value === f.value));
+    return a && [a, game.flakes.find(b => b.id !== a.id && b.value === a.value)];
+  });
+  const [a, b] = pair;
+  chooseFlake(game, a.id, Math.max(now, game.lastAt));
+  return chooseFlake(game, b.id, game.lastAt);
 }
 function wrong(game) {
-  const a = game.flakes[0]; const b = game.flakes.find(f => f.value !== a.value);
-  chooseFlake(game, a.id, 0); return chooseFlake(game, b.id, 0);
+  const pair = waitFor(game, () => {
+    const a = game.flakes[0];
+    const b = game.flakes.find(f => f.value !== a?.value);
+    return a && b && [a, b];
+  });
+  const [a, b] = pair;
+  chooseFlake(game, a.id, game.lastAt);
+  return chooseFlake(game, b.id, game.lastAt);
 }
 
 describe('snowflake drawings', () => {
@@ -28,9 +47,9 @@ describe('snowflake drawings', () => {
     const game = start({ random: () => (++count % 12) / 12 });
     expect(game.flakes.every(f => Number.isInteger(f.style) && f.style >= 0 && f.style < 12)).toBe(true);
     expect(new Set(game.flakes.map(f => f.style)).size).toBeGreaterThan(1);
-    const styles = game.flakes.map(f => f.style);
+    const styles = new Map(game.flakes.map(f => [f.id, f.style]));
     advanceDrift(game, 500);
-    expect(game.flakes.map(f => f.style)).toEqual(styles);
+    for (const flake of game.flakes) if (styles.has(flake.id)) expect(flake.style).toBe(styles.get(flake.id));
   });
 });
 
@@ -38,17 +57,18 @@ describe('the actual snowflake pile', () => {
   it('keeps missed flakes with their labels, styles and identity', () => {
     const game = start();
     const oldest = [...game.flakes].sort((a,b) => a.bornAt - b.bornAt)[0];
-    const partners = game.flakes.filter(f => f.pairId === oldest.pairId);
+    const originals = [...game.flakes];
+    const partners = originals.filter(f => f.pairId === oldest.pairId);
     advanceDrift(game, oldest.bornAt + oldest.lifetimeMs);
-    expect(game.pile).toHaveLength(2);
-    expect(game.pile.map(f => f.id)).toEqual(partners.map(f => f.id));
-    for (const f of game.pile) expect(f).toMatchObject(partners.find(p => p.id === f.id));
+    expect(game.pile).toHaveLength(4);
+    expect(game.pile.filter(f => f.pairId === oldest.pairId).map(f => f.id)).toEqual(partners.map(f => f.id));
+    for (const f of game.pile) expect(f).toMatchObject(originals.find(p => p.id === f.id));
     expect(game.drift).toBe(game.pile.length);
   });
   it('uses a copy of a selected flake for a wrong-pair penalty', () => {
     const game = start(); const first = game.flakes[0]; wrong(game);
     expect(game.pile[0]).toMatchObject({ id: first.id, label: first.label, style: first.style });
-    expect(game.flakes).toHaveLength(6);
+    expect(game.flakes).toHaveLength(4);
   });
   it('caps the pile at eighteen, preserves it after loss, and prevents further play', () => {
     const game = start();
@@ -105,30 +125,37 @@ describe('endless progression', () => {
     expect(game.flakes).toHaveLength(4);
     expect(game.level).toBe(1);
     expect(game.maxBase).toBe(5);
-    expect(game.fallMs).toBe(24000);
-    expect(game.flakes.every(f => f.base <= 5 && f.lifetimeMs === 24000)).toBe(true);
+    expect(game.fallMs).toBe(18000);
+    expect(game.flakes.every(f => f.base <= 5 && f.lifetimeMs === 18000)).toBe(true);
   });
-  it('does not end at twelve matches and grows toward four pairs and bases thirty', () => {
+  it('does not end at twelve matches and grows toward three pairs and bases thirty', () => {
     const game = start({ endless: true });
     for (let i = 0; i < 36; i++) match(game);
     expect(game.status).toBe('playing');
     expect(game.matched).toBe(36);
-    expect(game.pairCount).toBe(4);
+    expect(game.pairCount).toBe(3);
     expect(game.maxBase).toBe(30);
-    expect(game.fallMs).toBeLessThan(24000);
+    expect(game.fallMs).toBeLessThan(18000);
   });
-  it('changes speed and range only for new snowfalls, never for existing flakes', () => {
+  it('changes speed and range only for new flakes, never for existing pairs', () => {
     const game = start({ endless: true });
     for (let i = 0; i < 4; i++) match(game);
-    const remainingPair = game.flakes.filter(f => f.pairId !== game.flakes[0].pairId);
-    const original = remainingPair.map(f => ({ ...f }));
-    match(game);
-    expect(game.level).toBe(1);
-    expect(game.flakes).toEqual(original);
+    for (let i = 0; i < 4; i++) {
+      advanceDrift(game, game.lastAt + Math.max(1, game.nextSpawnAt - game.elapsedMs));
+    }
+    expect(new Set(game.flakes.map(f => f.pairId)).size).toBe(2);
+    const olderPairId = game.flakes[0].pairId;
+    const remainingId = game.flakes.find(f => f.pairId !== olderPairId).pairId;
+    const original = game.flakes.filter(f => f.pairId === remainingId).map(f => ({ ...f }));
     match(game);
     expect(game.level).toBe(2);
     expect(game.maxBase).toBe(10);
-    expect(game.fallMs).toBe(21500);
+    expect(game.fallMs).toBe(16300);
+    expect(game.flakes.filter(f => f.pairId === remainingId)).toEqual(original);
+    advanceDrift(game, game.lastAt + (game.nextSpawnAt - game.elapsedMs));
+    const newest = game.flakes.find(f => f.pairId !== remainingId);
+    expect(newest.lifetimeMs).toBe(16300);
+    expect(newest.base).toBeLessThanOrEqual(10);
   });
   it('caps pace, count, and difficulty, and bounds history in long sessions', () => {
     const game = start({ endless: true });
@@ -136,7 +163,7 @@ describe('endless progression', () => {
     expect(game.status).toBe('playing');
     expect(game.fallMs).toBe(6500);
     expect(game.maxBase).toBe(30);
-    expect(game.flakes.length).toBeLessThanOrEqual(8);
+    expect(game.flakes.length).toBeLessThanOrEqual(6);
     expect(game.history.length).toBeLessThanOrEqual(100);
     expect(game.eventCount).toBe(1200);
   });
