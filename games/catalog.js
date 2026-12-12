@@ -10,6 +10,15 @@ export const games = [
     skills: ['Perfect squares', 'Square roots', 'Fast recognition'],
     status: 'Prototype · work in progress',
   },
+  {
+    id: 'abominable',
+    title: 'Abominable!',
+    description: 'Match challenging words to their meanings and send cartoon yetis packing.',
+    href: '/games/abominable/',
+    cover: new URL('./abominable/assets/abominable-cover.svg', import.meta.url).href,
+    skills: ['Vocabulary in context', 'Word meanings', 'Reading comprehension'],
+    status: 'Prototype · playable build',
+  },
 ];
 
 export function validateCatalog(entries) {

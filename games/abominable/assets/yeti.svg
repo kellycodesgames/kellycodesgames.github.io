@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-140 -140 280 286">
+<title>Shaggy winter yeti</title>
+    <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9ddeb"/></linearGradient>
+    <g id="yeti" stroke="#5284a1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cy="131" rx="114" ry="14" fill="#afdaed" stroke="none"/>
+      <defs><g id="side">
+      <path fill="#baddee" d="M10 62L15 119Q42 135 71 119L65 79Z"/>
+      <path fill="#699db6" d="M15 128Q11 100 40 106Q78 98 83 124Q82 136 15 132Z"/>
+      <path fill="none" d="M56 131l-1-10m15 9-2-9"/>
+      <path fill="#729cb7" d="M91 63Q73 71 81 86Q79 108 103 107Q130 105 126 76L120 59Z"/>
+      <path fill="none" d="M99 106l-1-11m13 10 1-10"/>
+      <path fill="url(#fur)" d="M49-55Q104-55 124 5L117 1Q135 24 135 62L126 55L129 79L111 70L105 81L94 69L76 78Q80 47 56 26Z"/>
+    </g></defs>
+      <use href="#side"/><use href="#side" transform="scale(-1 1)"/>
+      <path fill="url(#fur)" d="M-60-57Q-59-100-19-111L-29-122L-3-117L7-134L16-115Q61-110 65-57Q80-34 87-9L74-17Q84 0 82 28L73 20L82 62L69 57L73 91L48 83L42 95L23 82L0 98L-24 82L-49 94L-48 83L-76 90L-69 57L-82 63L-73 19L-83 29Q-83 0-73-17L-88-8Q-82-36-60-57Z"/>
+      <path fill="#fff" stroke="#b4d9e9" d="M-61-40Q-64-12-46 6L-49 22L-30 15L-20 36L-8 28L0 46L19 26L33 32L35 13L52 18L49 1L64-25"/>
+      <path fill="#6598b5" d="M0-76C-58-99-76-10 0-9C76-10 58-99 0-76Z"/>
+      <path fill="#15374c" stroke="none" d="M-27-40Q0-32 27-40Q19-6 0-12Q-20-9-27-40"/>
+      <path fill="white" stroke="none" d="M-23-38L-15-25L-10-36M23-38L15-25L10-36"/>
+      <path fill="#f59291" stroke="none" d="M-11-16Q0-28 11-16Q0-10-11-16"/>
+      <g fill="#152f45" stroke="none"><circle cx="-25" cy="-56" r="6"/><circle cx="25" cy="-56" r="6"/><path d="M-10-51Q0-58 10-51Q0-36-10-51"/></g>
+      <path stroke="#fff" d="M-34-68l15 3m38 0 15-3"/>
+      </g>
+  </svg>

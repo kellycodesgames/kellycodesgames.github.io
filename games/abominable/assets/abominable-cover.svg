@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="title desc">
+  <title id="title">Abominable! snowball-fight visual preview</title>
+  <desc id="desc">A bright icy-blue clearing, snowbank fort, and two upright, shaggy yetis with long arms and broad feet in a soft storybook style.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#c9efff"/><stop offset="1" stop-color="#f2fbff"/></linearGradient>
+    <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdeaf5"/></linearGradient>
+    <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9ddeb"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h900v440H0z"/>
+  <circle cx="740" cy="82" r="38" fill="#fff9d9"/>
+  <g fill="#fff" opacity=".88"><path d="M99 97q22-31 50 0 31-22 49 8H83q3-8 16-8"/><path d="M491 66q19-27 42 0 25-18 42 8H478q3-8 13-8"/></g>
+  <path d="M0 260q82-85 174-34 92-111 201-14 89-93 197-28 105-97 191-4 78-30 137 32v228H0z" fill="#d9f1f9"/>
+  <path d="M0 309q124-70 241-18 112-71 224-15 130-74 239-13 110-60 196 6v171H0z" fill="#f8fdff"/>
+  <!-- Alpine firs -->
+  <g fill="#85b9c6"><path d="M117 285v-87l-45 60h27l-35 39h106l-36-39h27l-44-60v87z"/><path d="M803 267v-68l-35 47h21l-29 31h86l-29-31h21l-35-47v68z"/></g>
+
+  <defs>
+    <g id="yeti" stroke="#5284a1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cy="131" rx="114" ry="14" fill="#afdaed" stroke="none"/>
+      <defs><g id="side">
+      <path fill="#baddee" d="M10 62L15 119Q42 135 71 119L65 79Z"/>
+      <path fill="#699db6" d="M15 128Q11 100 40 106Q78 98 83 124Q82 136 15 132Z"/>
+      <path fill="none" d="M56 131l-1-10m15 9-2-9"/>
+      <path fill="#729cb7" d="M91 63Q73 71 81 86Q79 108 103 107Q130 105 126 76L120 59Z"/>
+      <path fill="none" d="M99 106l-1-11m13 10 1-10"/>
+      <path fill="url(#fur)" d="M49-55Q104-55 124 5L117 1Q135 24 135 62L126 55L129 79L111 70L105 81L94 69L76 78Q80 47 56 26Z"/>
+    </g></defs>
+      <use href="#side"/><use href="#side" transform="scale(-1 1)"/>
+      <path fill="url(#fur)" d="M-60-57Q-59-100-19-111L-29-122L-3-117L7-134L16-115Q61-110 65-57Q80-34 87-9L74-17Q84 0 82 28L73 20L82 62L69 57L73 91L48 83L42 95L23 82L0 98L-24 82L-49 94L-48 83L-76 90L-69 57L-82 63L-73 19L-83 29Q-83 0-73-17L-88-8Q-82-36-60-57Z"/>
+      <path fill="#fff" stroke="#b4d9e9" d="M-61-40Q-64-12-46 6L-49 22L-30 15L-20 36L-8 28L0 46L19 26L33 32L35 13L52 18L49 1L64-25"/>
+      <path fill="#6598b5" d="M0-76C-58-99-76-10 0-9C76-10 58-99 0-76Z"/>
+      <path fill="#15374c" stroke="none" d="M-27-40Q0-32 27-40Q19-6 0-12Q-20-9-27-40"/>
+      <path fill="white" stroke="none" d="M-23-38L-15-25L-10-36M23-38L15-25L10-36"/>
+      <path fill="#f59291" stroke="none" d="M-11-16Q0-28 11-16Q0-10-11-16"/>
+      <g fill="#152f45" stroke="none"><circle cx="-25" cy="-56" r="6"/><circle cx="25" cy="-56" r="6"/><path d="M-10-51Q0-58 10-51Q0-36-10-51"/></g>
+      <path stroke="#fff" d="M-34-68l15 3m38 0 15-3"/>
+      </g>
+  </defs>
+  <use href="#yeti" transform="translate(404 205)"/>
+  <use href="#yeti" transform="translate(660 248) scale(.73)"/>
+
+  <!-- Foreground packed-snow fort keeps the player's viewpoint behind cover. -->
+  <path d="M0 367q106-37 221-17 118-33 240 3 142-47 267-5 92-22 172 15v77H0z" fill="url(#snow)" stroke="#b8dfed" stroke-width="4"/>
+  <path d="M0 389q138-33 269-7m44-2q93-22 181 3m41 0q123-32 239 1" fill="none" stroke="#b8dfed" stroke-width="3" opacity=".8"/>
+  <circle cx="221" cy="363" r="12" fill="#fff" stroke="#a9d7e7" stroke-width="3"/><circle cx="251" cy="357" r="8" fill="#fff" stroke="#a9d7e7" stroke-width="3"/>
+  <path d="M774 384q12-17 24 0-12 10-24 0z" fill="#5d9b78"/><path d="M786 379v16" stroke="#467d62" stroke-width="3"/>
+  <g fill="#fff" opacity=".85"><circle cx="275" cy="104" r="3"/><circle cx="559" cy="139" r="4"/><circle cx="85" cy="180" r="3"/><circle cx="855" cy="165" r="3"/><circle cx="521" cy="213" r="2.5"/></g>
+</svg>

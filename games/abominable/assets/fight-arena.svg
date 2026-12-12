@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500">
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bfeafa"/><stop offset="1" stop-color="#f4fcff"/></linearGradient><linearGradient id="drift" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d6eff7"/></linearGradient></defs>
+  <path fill="url(#sky)" d="M0 0h900v500H0z"/>
+  <circle cx="748" cy="76" r="35" fill="#fff6cd"/>
+  <g fill="#fff" opacity=".85"><path d="M95 76q19-27 42 0 26-19 43 8H83q3-8 12-8"/><path d="M472 55q15-22 34 0 21-15 35 7H461q3-7 11-7"/></g>
+  <path d="M0 268l110-115 72 74 105-135 115 151 115-131 112 115 87-102 99 105v170H0z" fill="#d7eff7"/>
+  <path d="M0 299l90-79 85 60 96-94 117 118 89-73 105 72 104-102 102 90 112-50v155H0z" fill="#b7deea"/>
+  <g fill="#81b7c5"><path d="M142 343v-72l-37 49h23l-28 31h84l-28-31h23l-37-49v72z"/><path d="M770 347v-84l-43 58h26l-32 34h98l-32-34h26l-43-58v84z"/><path d="M825 351v-53l-28 37h17l-21 22h64l-21-22h17l-28-37v53z"/></g>
+  <path d="M0 334q101-28 197 4 99-32 202-1 101-35 199-1 117-37 302-1v165H0z" fill="url(#drift)"/>
+  <path d="M0 386q119-30 231-3m28 1q109-24 212 3m36-1q131-34 244 0m25-2q72-16 124-3" fill="none" stroke="#b9e0ed" stroke-width="4" opacity=".8"/>
+  <path d="M0 454q143-31 293-4 167-26 303 1 144-26 304 1v48H0z" fill="#fafdff"/>
+  <g fill="#fff" opacity=".75"><circle cx="278" cy="112" r="3"/><circle cx="554" cy="160" r="4"/><circle cx="69" cy="199" r="3"/><circle cx="856" cy="171" r="3"/><circle cx="690" cy="234" r="2.5"/></g>
+</svg>
