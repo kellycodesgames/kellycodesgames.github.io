@@ -1,0 +1,9 @@
+{
+  "name": "@kelly-games/prime-slalom",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --test src/*.check.js"
+  }
+}

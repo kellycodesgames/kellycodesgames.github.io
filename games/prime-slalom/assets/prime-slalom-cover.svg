@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="name">
+<title id="name">A skier carving around numbered slalom flags on a snowy mountain, heading for the flag marked 53</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#486889"/><stop offset="1" stop-color="#a3cfe0"/></linearGradient>
+ <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#e6f1f8"/><stop offset="1" stop-color="#fbfdff"/></linearGradient>
+ <g id="tree"><path d="M0-46 L16-14 L8-14 L22 8 L-22 8 L-8-14 L-16-14Z" fill="#2f5d50"/><path d="M0-46 L8-30 L3-28 L0-33 L-3-28 L-8-30Z" fill="#fff"/><rect x="-3" y="8" width="6" height="8" fill="#6b4a33"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h760v420H0z"/>
+<circle cx="640" cy="70" r="36" fill="#ffe4ab"/>
+<path fill="#809fbc" d="M0 150 L120 60 L210 130 L300 70 L420 150 L520 80 L640 160 L760 110 V420 H0Z"/>
+<path fill="#f4f9fc" d="M120 60 L150 82 L132 86 L112 74Z M300 70 L330 92 L305 95 L285 82Z M520 80 L552 103 L527 106 L505 92Z"/>
+<path fill="url(#snow)" d="M0 190 Q380 140 760 190 V420 H0Z"/>
+<path d="M150 420 C220 360 330 330 300 290 C270 250 400 230 440 205" fill="none" stroke="#c9dbe6" stroke-width="5" stroke-linecap="round"/>
+<use href="#tree" x="40" y="250"/><use href="#tree" x="80" y="320"/><use href="#tree" x="30" y="390"/>
+<use href="#tree" x="700" y="240"/><use href="#tree" x="730" y="320"/><use href="#tree" x="680" y="395"/>
+<g font-family="Trebuchet MS, system-ui, sans-serif" font-weight="800" text-anchor="middle" fill="#fff">
+ <g transform="translate(360 190) scale(.7)"><rect x="-2.5" y="-8" width="5" height="88" rx="2" fill="#3b4652"/><path d="M3 0 H71 V40 Q37 50 3 40Z" fill="#1f5fbf"/><text x="37" y="31" font-size="30">49</text></g>
+ <g transform="translate(470 190) scale(.7)"><rect x="-2.5" y="-8" width="5" height="88" rx="2" fill="#3b4652"/><path d="M3 0 H71 V40 Q37 50 3 40Z" fill="#1f5fbf"/><text x="37" y="31" font-size="30">57</text></g>
+ <g transform="translate(250 280)"><rect x="-2.5" y="-8" width="5" height="88" rx="2" fill="#3b4652"/><path d="M-71 0 H-3 V40 Q-37 50 -71 40Z" fill="#c8372d"/><text x="-37" y="31" font-size="30">51</text></g>
+ <g transform="translate(400 280)"><rect x="-2.5" y="-8" width="5" height="88" rx="2" fill="#3b4652"/><path d="M-71 0 H-3 V40 Q-37 50 -71 40Z" fill="#c8372d"/><text x="-37" y="31" font-size="30">53</text></g>
+ <g transform="translate(550 280)"><rect x="-2.5" y="-8" width="5" height="88" rx="2" fill="#3b4652"/><path d="M-71 0 H-3 V40 Q-37 50 -71 40Z" fill="#c8372d"/><text x="-37" y="31" font-size="30">39</text></g>
+</g>
+<g transform="translate(430 368) rotate(-16)">
+ <rect x="-17" y="24" width="7" height="46" rx="3" fill="#e2683c"/><rect x="8" y="24" width="7" height="46" rx="3" fill="#e2683c"/>
+ <line x1="-26" y1="0" x2="-36" y2="44" stroke="#3b4652" stroke-width="3" stroke-linecap="round"/><line x1="24" y1="0" x2="34" y2="44" stroke="#3b4652" stroke-width="3" stroke-linecap="round"/>
+ <ellipse cx="0" cy="18" rx="13" ry="10" fill="#22436b"/>
+ <path d="M-15 -2 Q0 -14 15 -2 L13 16 Q0 22 -13 16Z" fill="#1f8a8a"/>
+ <path d="M-15 0 L-26 2 M15 0 L24 2" stroke="#1f8a8a" stroke-width="6" stroke-linecap="round"/>
+ <circle cy="-12" r="10" fill="#f4f6f8" stroke="#1d2a35" stroke-width="1.5"/><path d="M-8 -14 Q0 -20 8 -14" stroke="#e2683c" stroke-width="4" fill="none"/>
+</g>
+</svg>

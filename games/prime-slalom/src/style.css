@@ -1,0 +1,121 @@
+:root { font: 15px/1.4 'Trebuchet MS', system-ui, sans-serif; color: #f6efe2; background: #17283a; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; background: linear-gradient(160deg, #2b4257, #17283a); overflow-x: clip; }
+main { max-width: 1180px; margin: auto; padding: 10px 20px 24px; }
+h1, h2, p { margin: 0; }
+h1, h2 { font: 400 38px/1.1 Georgia, 'Times New Roman', serif; }
+h2 { font-size: 28px; color: #1d2a35; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-bottom: 10px; }
+.arcade-link { color: #f1d49a; font-size: 14px; padding-block: 12px; }
+.game-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+
+/* Slope */
+.slope-panel { background: #1d3346; border-radius: 18px; overflow: hidden; box-shadow: 0 13px 30px #0b24352e; }
+.slope-heading { display: flex; justify-content: space-between; gap: 8px; padding: 11px 18px; font-size: 13px; letter-spacing: .04em; color: #dbe7ef; }
+#flag-status { color: #f1d49a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#course-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .slope-heading { font-size: 11px; padding: 9px 12px; } }
+.slope { position: relative; }
+#slope-art { display: block; width: 100%; height: auto; max-height: calc(100dvh - 150px); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tracks { fill: none; stroke: #c9dbe6; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sign-text { font: 700 11px 'Trebuchet MS', system-ui, sans-serif; fill: #1d2a35; text-anchor: middle; }
+
+.row.red-row { --flag: #c8372d; } .row.blue-row { --flag: #1f5fbf; }
+.flag { cursor: pointer; outline: none; }
+.flag .hit { fill: transparent; }
+.flag .pick-ring { fill: none; stroke: none; }
+.flag .panel { fill: var(--flag); }
+.flag .pole { fill: #3b4652; }
+.flag .num { font: 800 30px 'Trebuchet MS', system-ui, sans-serif; fill: #fff; text-anchor: middle; pointer-events: none; }
+.row:not(.next) .flag { opacity: .55; }
+.row.done .flag { opacity: .45; }
+.row.next .flag:hover .pick-ring, .flag:focus-visible .pick-ring { stroke: #f0b429; stroke-width: 3; }
+.row.next .flag.picked .pick-ring { stroke: #f0b429; stroke-width: 3.5; stroke-dasharray: 9 6; }
+.flag.right .panel { fill: #2e8b3a; }
+.flag.wrong .panel { fill: #8a8f94; }
+.flag.wrong .num { text-decoration: line-through; }
+
+.banner { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; background: #fff; color: #1d2a35; border: 2px solid #1d2a35; border-radius: 10px; padding: 10px 20px; font: 400 26px Georgia, serif; white-space: nowrap; pointer-events: none; }
+.popup { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: min(260px, 90%); background: #fff; color: #1d2a35; border: 2px solid #a5361f; border-radius: 10px; padding: 8px 14px; font-size: 15px; text-align: center; pointer-events: none; z-index: 2; }
+.popup strong { display: block; font-size: 17px; color: #a5361f; }
+.popup::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #a5361f; }
+
+/* Trail symbols */
+.sym { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; flex: none; }
+.sym.green { background: #2e8b3a; border-radius: 50%; }
+.sym.blue { background: #1f5fbf; }
+.sym.black { background: #111; transform: rotate(45deg) scale(.8); }
+.sym.full { width: 22px; background: linear-gradient(90deg, #2e8b3a 0 33%, #1f5fbf 33% 66%, #111 66%); border-radius: 2px; }
+
+/* Card */
+.game-card { background: #f6efe2; color: #1d2a35; border-radius: 18px; padding: clamp(16px, 2vw, 24px); box-shadow: 0 13px 30px #0b24352e; }
+.panel { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { color: #9a4a22; font-size: 12px; font-weight: bold; letter-spacing: .08em; }
+.note, .hint { font-size: 13px; color: #5d6b75; }
+.choices { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.choices legend { font-size: 12px; font-weight: bold; letter-spacing: .08em; color: #9a4a22; text-transform: uppercase; margin-bottom: 8px; }
+.choices label { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 12px; border: 1px solid #b9b2a3; border-radius: 10px; background: #fffaf1; cursor: pointer; }
+.choices input { margin: 0 8px 0 0; accent-color: #1d3346; }
+.choices label:has(input:checked) { border: 2px solid #1d3346; font-weight: bold; }
+.choices label:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+.choices small { font-weight: normal; color: #5d6b75; }
+button { font: inherit; font-weight: bold; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #2b4257; background: transparent; color: inherit; cursor: pointer; }
+button:hover { background: #ebe2d0; }
+.primary { background: #a93e20; border-color: transparent; color: #fff; }
+.primary:hover { background: #853018; }
+:focus-visible { outline: 3px solid #d77d32; outline-offset: 2px; }
+.trail-label { display: flex; align-items: center; font-size: 18px; font-weight: bold; margin-top: -8px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: #fffaf1; border-radius: 10px; padding: 10px 14px; }
+.stat small { display: block; font-size: 12px; color: #5d6b75; }
+.stat strong { font: 400 28px Georgia, serif; font-variant-numeric: tabular-nums; }
+.penalty { color: #a5361f; }
+.streak-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #5d6b75; }
+.dots { display: inline-flex; gap: 6px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #a5361f; }
+.dots i.on { background: #a5361f; }
+.feedback { background: #fffaf1; border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.45; min-height: 70px; }
+.feedback.good { background: #e4f1e1; }
+.feedback.bad { background: #fbe3dc; }
+.course { display: grid; gap: 6px; }
+progress { width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; accent-color: #1f5fbf; background: #e5dccb; }
+progress::-webkit-progress-bar { background: #e5dccb; }
+progress::-webkit-progress-value { background: #1f5fbf; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions button { flex: 1 1 120px; }
+kbd { display: inline-block; border: 1px solid #9aa8b3; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12px 'Trebuchet MS', system-ui, sans-serif; background: #fff; color: #1d2a35; }
+.unlock-note { color: #2e7a35; font-weight: bold; font-size: 17px; }
+.review { margin: 0; padding: 12px 14px 12px 30px; background: #fffaf1; border-radius: 10px; display: grid; gap: 4px; }
+
+/* Crash animation: catch an edge, tumble with skis flying, sit dazed in the snow (about 1.5 s). */
+.skier-body, .skier-body * { transform-box: fill-box; transform-origin: center; }
+.snow-puff { fill: #fff; stroke: #c9dbe6; opacity: 0; }
+.stars path { fill: #f0b429; }
+.stars { opacity: 0; }
+.skier-body.crashing { animation: ps-tumble 1.5s ease-out forwards; }
+.skier-body.crashing .ski-l { animation: ps-ski-l 1.5s ease-out forwards; }
+.skier-body.crashing .ski-r { animation: ps-ski-r 1.5s ease-out forwards; }
+.skier-body.crashing .poles { animation: ps-poles 1.5s ease-out forwards; }
+.skier-body.crashing .snow-puff { animation: ps-puff 1.5s ease-out forwards; }
+.skier-body.crashing .stars { animation: ps-stars 1.5s steps(1) forwards; }
+@keyframes ps-tumble {
+  0% { transform: none; }
+  22% { transform: translate(-10px, -4px) rotate(-38deg); }
+  60% { transform: translate(6px, -34px) rotate(320deg); }
+  100% { transform: translate(0, 6px) rotate(360deg) scale(.95); }
+}
+@keyframes ps-ski-l { 22% { transform: none; } 60% { transform: translate(-60px, -50px) rotate(-130deg); } 100% { transform: translate(-70px, -10px) rotate(-200deg); } }
+@keyframes ps-ski-r { 22% { transform: none; } 60% { transform: translate(55px, -30px) rotate(160deg); } 100% { transform: translate(66px, 8px) rotate(250deg); } }
+@keyframes ps-poles { 22% { transform: none; opacity: 1; } 100% { transform: translate(-30px, -60px) rotate(-90deg); opacity: 0; } }
+@keyframes ps-puff { 0%, 15% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: .9; transform: scale(1.5); } }
+@keyframes ps-stars { 0%, 68% { opacity: 0; } 69%, 100% { opacity: 1; } }
+
+@media (max-width: 900px) {
+  .game-layout { grid-template-columns: minmax(0, 1fr); }
+  #slope-art { max-height: none; }
+  h1 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
