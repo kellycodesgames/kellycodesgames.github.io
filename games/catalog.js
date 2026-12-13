@@ -6,7 +6,7 @@ export const games = [
     title: 'Snowfall',
     description: 'Match squares and roots in practice or endless play.',
     href: '/games/snowday-math/',
-    cover: new URL('./snowday-math/assets/winter-room.svg', import.meta.url).href,
+    cover: new URL('./snowday-math/assets/snowfall-cover.svg', import.meta.url).href,
     skills: ['Perfect squares', 'Square roots', 'Fast recognition', 'Practice + arcade modes'],
     status: 'Prototype · work in progress',
   },

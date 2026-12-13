@@ -1,10 +1,9 @@
 :root { font-family: 'Trebuchet MS', system-ui, sans-serif; color: #ecebdf; background: #172637; line-height: 1.6; font-synthesis: none; }
 * { box-sizing: border-box; }
-body { margin: 0; background: radial-gradient(ellipse at 12% 20%, #2d4c5e77, transparent 65%); }
+html { background: #171f39; }
+body { margin: 0; min-height: 100vh; background: linear-gradient(#323d60, #1d2643 340px, #171f39 900px); }
 a { color: inherit; }
 a:focus-visible { outline: 3px solid #edc57b; outline-offset: 6px; }
-.site-header { max-width: 1200px; margin: auto; padding: 24px 32px; border-bottom: 1px solid #8da6b333; }
-.brand { font-weight: 700; color: #f3e0b9; font-size: 25px; text-decoration: none; letter-spacing: -.6px; }
 main { max-width: 1136px; margin: auto; padding: 32px 24px 48px; }
 .eyebrow { font-size: 10px; letter-spacing: 2px; font-weight: 700; color: #dfc69c; }
 h1, h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.15; }
@@ -12,22 +11,19 @@ h1 { font-size: clamp(38px, 6vw, 64px); letter-spacing: -1.7px; margin: 16px 0 2
 .intro-description { max-width: 590px; color: #c4d0d5; font-size: 15px; }
 .catalog-count { margin: 32px 0 18px; font-size: 11px; color: #c9d2d3; letter-spacing: .5px; }
 .game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 280px)); gap: 20px; align-items: start; }
-.game-card-link { display: flex; flex-direction: column; width: 280px; aspect-ratio: 1; background: #f6f2e8; color: #243e43; border-radius: 14px; overflow: hidden; text-decoration: none; box-shadow: 0 15px 35px #091b2b44; border: 1px solid #849c9b33; }
+.game-card-link { display: flex; flex-direction: column; width: 280px; background: #f6f2e8; color: #243e43; border-radius: 14px; overflow: hidden; text-decoration: none; box-shadow: 0 15px 35px #091b2b44; border: 1px solid #849c9b33; }
 .game-card-link:hover { border-color: #f2d69e; }
 .game-card-link[data-game="snowday-math"] {
-  --cover: linear-gradient(#323d60, #171f39 84%, #695347 85%);
   --action: #333e60;
 }
 .game-card-link[data-game="abominable"] {
-  --cover: linear-gradient(#c9efff, #eaf8ff 60%, #f8fdff 75%, #cdeaf5);
   --action: #275873;
 }
 .game-card-link[data-game="factor-sprint"] {
-  --cover: linear-gradient(#486889, #426780 42%, #25465e 46%, #b7d9e5 64%, #87b7d0);
   --action: #a33f2a;
 }
-.game-card-link > img { width: 100%; height: 34%; min-height: 0; flex: 0 0 34%; display: block; object-fit: contain; object-position: center; background: var(--cover, #2e4355); }
-.game-card-body { min-height: 0; flex: 1; display: flex; flex-direction: column; padding: 10px 15px; }
+.game-card-link > img { width: 100%; height: 150px; flex: 0 0 150px; display: block; object-fit: cover; object-position: var(--focus, 50% 50%); background: #2e4355; }
+.game-card-body { min-height: 0; flex: 1; display: flex; flex-direction: column; padding: 12px 15px 14px; }
 .game-card-body .skill-tags { margin: 7px 0; }
 .game-card-body .game-action { margin-top: auto; }
 .game-status { font-size: 9px; line-height: 1.2; font-weight: 700; letter-spacing: .6px; color: #5a6248; margin: 0 0 4px; }
@@ -41,4 +37,25 @@ h1 { font-size: clamp(38px, 6vw, 64px); letter-spacing: -1.7px; margin: 16px 0 2
 .testing-note h2 { font-family: inherit; font-size: 13px; font-weight: 700; margin: 0 0 8px; }
 .testing-note p { color: #c5d0d3; font-size: 12px; margin: 0; max-width: 760px; }
 footer { max-width: 1088px; margin: auto; border-top: 1px solid #8da6b333; padding: 24px 0 30px; font-size: 10px; color: #bdccd3; }
-@media (max-width: 640px) { .site-header { padding: 20px; } .brand { font-size: 22px; } main { padding: 24px 18px 36px; } .game-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 280px)); } .game-card-link { width: 100%; } .game-card-body { padding: 12px 14px; } }
+@media (max-width: 640px) { main { padding: 24px 18px 36px; } .game-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 280px)); } .game-card-link { width: 100%; } .game-card-body { padding: 12px 14px; } }
+
+/* Banner: the winter room from Snowfall, above a strip of desk */
+.hero { max-width: 1136px; margin: auto; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; align-items: end; gap: 24px; }
+.hero-text { padding-bottom: 26px; }
+.hero h1 { color: #f3e0b9; font-size: 44px; letter-spacing: -1px; margin: 0 0 8px; line-height: 1.05; }
+.hero p { color: #c4d0d5; font-size: 17px; max-width: 460px; margin: 0; }
+.hero img { width: 290px; height: auto; display: block; }
+.hero-desk { height: 22px; background: #695347; box-shadow: 0 8px 0 #4f3d33; }
+@media (max-width: 640px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 18px; }
+  .hero img { order: -1; width: min(240px, 70vw); margin: 8px auto 0; }
+  .hero-text { padding: 12px 0 18px; text-align: center; }
+  .hero h1 { font-size: 34px; }
+  .hero p { font-size: 15px; margin: 0 auto; }
+}
+
+/* Where each card picture is centered in its 150px strip, so the main subject stays in view */
+.game-card-link[data-game="snowday-math"] { --focus: 50% 40%; }
+.game-card-link[data-game="abominable"] { --focus: 50% 60%; }
+.game-card-link[data-game="prime-slalom"] { --focus: 50% 88%; }
+.game-card-link[data-game="study-desk"] { --focus: 50% 70%; }
