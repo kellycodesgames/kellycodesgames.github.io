@@ -1,0 +1,20 @@
+/* Study Desk · SHSAT: the Study Desk look, plus fill-in answers and data tables. */
+@import '../../study-desk/src/style.css';
+
+.edition { display: inline-block; vertical-align: middle; font: 700 15px/1 'Trebuchet MS', system-ui, sans-serif; letter-spacing: 1.5px; color: #172637; background: #f0b429; border-radius: 6px; padding: 6px 9px; margin-left: 6px; }
+
+/* Fill-in (grid-in) answers */
+.fill-hint { font-style: italic; color: #5d6b75; margin: 14px 0 0 26px; }
+.fill-box { display: grid; gap: 6px; }
+.fill-box[hidden] { display: none; }
+.fill-box label { font-weight: 700; color: var(--ink); }
+.fill-box input { font: 700 24px/1.2 'Times New Roman', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; letter-spacing: 3px; color: var(--ink); width: 100%; max-width: 220px; min-height: 52px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 8px; background: repeating-linear-gradient(90deg, #fff 0 39px, #e7e0cf 39px 40px); }
+.fill-box input:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+.fill-tip { font-size: 13px; color: #5d6b75; margin: 0; }
+
+/* Data tables, set like the tables in the test booklet */
+.figure:has(table) { max-width: 100%; overflow-x: auto; }
+.fig-table { border-collapse: collapse; font: 16px/1.3 'Times New Roman', Georgia, serif; font-variant-numeric: lining-nums; color: #1d2a35; background: #fff; }
+.fig-table caption { font-weight: 700; letter-spacing: 0.5px; padding: 0 0 6px; }
+.fig-table th, .fig-table td { border: 1.5px solid #1d2a35; padding: 5px 14px; text-align: center; }
+.fig-table th { font-weight: 700; }

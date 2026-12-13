@@ -46,6 +46,15 @@ export const games = [
     skills: ['Test-style problem solving', 'Common mistakes', 'Shortcuts and estimation'],
     status: 'Playable prototype · work in progress',
   },
+  {
+    id: 'shsat-desk',
+    title: 'Study Desk · SHSAT',
+    description: 'SHSAT-style math with fill-ins. Not affiliated with NYC Public Schools.',
+    href: '/games/shsat-desk/',
+    cover: new URL('./shsat-desk/assets/shsat-desk-cover.svg', import.meta.url).href,
+    skills: ['Test-style problem solving', 'Fill-in answers', 'Common mistakes'],
+    status: 'Playable prototype · work in progress',
+  },
 ];
 
 export function validateCatalog(entries) {

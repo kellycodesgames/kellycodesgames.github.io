@@ -47,17 +47,46 @@ export function seenBefore(s) {
   return s.current.problem;
 }
 
-/** Records an answer (a letter A–E) and how long it took, and returns the feedback. */
-export function answer(s, letter, ms) {
+/** Reads a typed fill-in answer: "-0.5", "−.5", "⁻0.5" and " -0.50 " all mean −0.5. Returns null if it is not a number. */
+export function readTyped(text) {
+  const t = String(text ?? '').trim().replace(/[−⁻–]/g, '-').replace(/,/g, '');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
+}
+
+/** Letters: a page may show other letters than the bank stores (the SHSAT uses E–H on even questions). */
+export function displayLetter(page, number, letter) {
+  if (!page.letters) return letter;
+  return page.letters(number)['ABCD'.indexOf(letter)] ?? letter;
+}
+export function bankLetter(page, number, shown) {
+  if (!page.letters) return shown;
+  const i = page.letters(number).indexOf(shown);
+  return i < 0 ? null : 'ABCD'[i];
+}
+
+/**
+ * Records an answer and how long it took, and returns the feedback.
+ * Multiple choice: the bank letter (A–E). Fill-in: the text the student typed.
+ */
+export function answer(s, given, ms) {
   if (s.done || s.current.answered) throw new Error('This problem has already been answered.');
   const p = s.current.problem;
-  const choice = p.choices.find(c => c.letter === letter);
-  if (!choice) throw new RangeError(`No choice ${letter}`);
-  const correct = choice.correct;
+  let correct, mistake;
+  if (p.type === 'fill') {
+    const value = readTyped(given);
+    if (value === null) throw new RangeError('Type a number.');
+    correct = Math.abs(value - Number(p.answer)) < 1e-9;
+    mistake = correct ? null : p.mistakes.find(m => Math.abs(Number(m.value) - value) < 1e-9)?.why ?? null;
+  } else {
+    const choice = p.choices.find(c => c.letter === given);
+    if (!choice) throw new RangeError(`No choice ${given}`);
+    correct = choice.correct;
+    mistake = correct ? null : choice.mistake;
+  }
   const coach = correct && p.shortcut && ms > COACH_AFTER_MS ? (s.timer ? 'show' : 'offer') : null;
   const result = {
-    id: p.id, topic: p.topic, number: s.answered.length + 1, correct, chosen: letter, answer: p.answer,
-    mistake: correct ? null : choice.mistake, solution: p.solution, shortcut: p.shortcut, coach, ms, last: false,
+    id: p.id, topic: p.topic, number: s.answered.length + 1, correct, chosen: given, answer: p.answer,
+    mistake, solution: p.solution, shortcut: p.shortcut, coach, ms, last: false,
   };
   s.current.answered = true;
   s.answered.push(result);

@@ -59,3 +59,4 @@ footer { max-width: 1088px; margin: auto; border-top: 1px solid #8da6b333; paddi
 .game-card-link[data-game="abominable"] { --focus: 50% 60%; }
 .game-card-link[data-game="prime-slalom"] { --focus: 50% 88%; }
 .game-card-link[data-game="study-desk"] { --focus: 50% 70%; }
+.game-card-link[data-game="shsat-desk"] { --focus: 50% 70%; }

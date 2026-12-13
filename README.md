@@ -51,6 +51,7 @@ games/abominable/            Abominable! vocabulary snowball-fight game
 games/factor-sprint/         Factor Sprint visual-preview workspace
 games/prime-slalom/          Prime Slalom ski race: primes and divisibility by 2–11 (see its README.md)
 games/study-desk/            Study Desk test-style math practice and its 120-problem bank (see its README.md)
+games/shsat-desk/            Study Desk · SHSAT: SHSAT-style practice and its 120-problem bank (see its README.md)
 scripts/browser-check.mjs   Shared-site browser verification
 verification/               Shared-site verification evidence
 vite.config.js              One multi-page server/build configuration

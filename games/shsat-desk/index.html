@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#172637" />
+    <meta name="description" content="Study Desk · SHSAT: short math practice sessions in the style of the NYC SHSAT, with fill-in questions, feedback on common mistakes, and shortcuts." />
+    <title>Study Desk · SHSAT · Snowday Arcade</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header class="title-row">
+        <div>
+          <h1>Study Desk <span class="edition">SHSAT</span> <span class="title-star" aria-hidden="true">✳</span></h1>
+          <p class="intro">Short math practice sessions with 4-choice and fill-in questions. Wrong answers are matched to common mistakes, and slow right answers come with a shortcut.</p>
+          <p id="disclaimer" class="disclaimer">Practice in the style of the NYC SHSAT; not affiliated with NYC Public Schools.</p>
+        </div>
+        <a href="/" class="arcade-link">← All games</a>
+      </header>
+
+      <section id="start-panel" class="card start" aria-labelledby="start-title">
+        <p class="eyebrow">MATHEMATICS · PRACTICE</p>
+        <h2 id="start-title">Set up your session</h2>
+        <fieldset class="pills">
+          <legend>How many problems?</legend>
+          <label><input type="radio" name="count" value="3" checked /> 3 problems</label>
+          <label><input type="radio" name="count" value="5" /> 5 problems</label>
+        </fieldset>
+        <fieldset class="pills">
+          <legend>Time each problem?</legend>
+          <label><input type="radio" name="timer" value="on" checked /> Yes, show a timer</label>
+          <label><input type="radio" name="timer" value="off" /> No timer</label>
+        </fieldset>
+        <p class="note">No calculator, and no formula sheet. Work on scrap paper, then fill in a bubble or write your answer.</p>
+        <button id="start" class="primary" type="button">Open the booklet →</button>
+        <div id="seen-reset" class="seen-reset" hidden>
+          <p><span id="seen-count"></span> <button id="reset-start" class="text-btn" type="button">Start fresh</button></p>
+          <div id="reset-confirm" class="reset-confirm" role="alertdialog" aria-labelledby="reset-question" hidden>
+            <p id="reset-question">Are you sure? You may see problems you’ve already done!</p>
+            <button id="reset-yes" class="primary" type="button">Yes, clear history</button>
+            <button id="reset-cancel" class="ghost" type="button">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="work" class="work" hidden aria-label="Practice problem">
+        <div class="desk">
+          <div class="window" aria-hidden="true"><span class="moon"></span></div>
+          <article class="page" id="booklet" aria-labelledby="q-number">
+            <p class="page-head">MATHEMATICS · PRACTICE</p>
+            <p class="stem"><b id="q-number">1.</b> <span id="q-stem"></span></p>
+            <div id="q-figure" class="figure"></div>
+            <div id="q-choices" class="choices" role="group" aria-label="Answer choices"></div>
+            <p id="pen-note" class="pen-note" hidden></p>
+          </article>
+          <div class="pencil" aria-hidden="true"></div>
+        </div>
+
+        <div class="card side">
+          <div class="row"><span id="progress">Problem 1 of 3</span><span id="dots" class="dots" aria-hidden="true"></span></div>
+          <div id="clock-row" class="row"><span>Time on this problem</span><span id="clock" class="clock" aria-live="off">0:00</span></div>
+
+          <form id="sheet" class="sheet">
+            <p class="sheet-head" id="sheet-head">ANSWER SHEET · 1</p>
+            <div id="bubbles" class="bubbles" role="radiogroup" aria-labelledby="sheet-head"></div>
+            <div id="fill-box" class="fill-box" hidden>
+              <label for="fill-input">Your answer</label>
+              <input id="fill-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="8" placeholder="e.g. −2.5" />
+              <p class="fill-tip">Use a decimal, not a fraction. Type - for a negative.</p>
+            </div>
+            <button id="check" class="primary" type="submit">Check my answer</button>
+            <p id="check-msg" class="check-msg" role="alert"></p>
+            <button id="seen-before" class="text-button" type="button">I’ve seen this problem before</button>
+          </form>
+
+          <div id="after" hidden>
+            <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+            <button id="coach-offer" class="ghost" type="button" hidden>Want a faster way to solve this?</button>
+            <div id="coach" class="coach" hidden></div>
+            <button id="next" class="primary" type="button" hidden>Next: a different kind of problem →</button>
+            <button id="similar" class="primary" type="button" hidden>Try a similar problem →</button>
+            <button id="random" class="ghost" type="button" hidden>Surprise me (random problem)</button>
+            <button id="results-btn" class="primary" type="button" hidden>See my results →</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="results" class="card results" hidden aria-labelledby="score">
+        <p class="eyebrow">SESSION RESULTS</p>
+        <h2 id="score"></h2>
+        <ol id="results-list" class="results-list"></ol>
+        <button id="again" class="primary" type="button">Practice again ↻</button>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

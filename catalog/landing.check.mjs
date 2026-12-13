@@ -114,5 +114,13 @@ describe('Arcade landing page', () => {
     });
   }
 
+  it('on a laptop, every game card is the same size', async () => {
+    const page = await landing({ width: 1280, height: 900 });
+    const sizes = await page.$$eval('.game-card-link', cards => cards.map(c => { const r = c.getBoundingClientRect(); return `${c.dataset.game}: ${Math.round(r.width)}×${Math.round(r.height)}`; }));
+    const unique = new Set(sizes.map(s => s.split(': ')[1]));
+    assert.equal(unique.size, 1, sizes.join(', '));
+    await page.close();
+  });
+
   it('had no script errors', () => assert.deepEqual(errors, []));
 });
