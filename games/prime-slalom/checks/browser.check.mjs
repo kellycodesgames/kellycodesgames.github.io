@@ -53,14 +53,23 @@ async function open(query = '?checks&speed=6', options = {}) {
   await page.waitForSelector('#start-run');
   return page;
 }
-const state = page => page.evaluate(() => { const r = window.primeSlalom.run; return r && { next: r.next, over: r.over, target: r.target, time: r.time, penalties: r.penalties, level: r.level, mode: r.mode, misses: r.misses.length, rows: r.rows.length }; });
+const state = page => page.evaluate(() => { const r = window.primeSlalom.run; return r && { next: r.next, over: r.over, target: r.target, time: r.time, penalties: r.penalties, level: r.level, mode: r.mode, misses: r.misses.length, rows: r.rows.length, challenge: r.challenge.key, speed: r.speed }; });
 async function start(page, trail = 'green', mode = 'race') {
+  await page.check('input[name=find][value=prime]');
   await page.check(`input[name=trail][value=${trail}]`);
   await page.check(`input[name=mode][value=${mode}]`);
   await page.click('#start-run');
   await page.waitForSelector('#run-panel:not([hidden])');
 }
-const laneFor = (page, want) => page.evaluate(w => { const r = window.primeSlalom.run; return r.rows[r.next].primeLane === undefined ? -1 : r.rows[r.next].numbers.findIndex((n, i) => (i === r.rows[r.next].primeLane) === (w === 'right')); }, want);
+// Start a divisibility run, e.g. startDiv(page, 4).
+async function startDiv(page, divisor, mode = 'race') {
+  await page.check('input[name=find][value=divisible]');
+  await page.check(`input[name=divisor][value="${divisor}"]`);
+  await page.check(`input[name=mode][value=${mode}]`);
+  await page.click('#start-run');
+  await page.waitForSelector('#run-panel:not([hidden])');
+}
+const laneFor = (page, want) => page.evaluate(w => { const r = window.primeSlalom.run; const row = r.rows[r.next]; return row.numbers.findIndex((n, i) => (i === row.answerLane) === (w === 'right')); }, want);
 // Play by pressing 1/2/3 for each row. plan[i] = 'right' | 'wrong' (missing = right).
 async function playRace(page, plan = []) {
   let seen = -1;
@@ -73,6 +82,7 @@ async function playRace(page, plan = []) {
   throw new Error('run did not end');
 }
 const trailOpen = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('input[name=trail]')].map(i => [i.value, !i.disabled])));
+const divisorOpen = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('input[name=divisor]')].map(i => [i.value, !i.disabled])));
 
 describe('Prime Slalom page', () => {
   it('loads with a title and a link back to the arcade', async () => {
@@ -82,9 +92,12 @@ describe('Prime Slalom page', () => {
     await page.close();
   });
 
-  it('offers Green, Blue and Full mountain, with Black diamond locked', async () => {
+  it('offers Easiest, More difficult and Full mountain, with Black diamond locked', async () => {
     const page = await open();
     assert.deepEqual(await trailOpen(page), { green: true, blue: true, black: false, full: true });
+    const labels = await page.$$eval('input[name=trail]', inputs => inputs.map(i => i.closest('label').textContent.replace(/\s+/g, ' ').trim()));
+    assert.ok(labels[0].startsWith('Easiest') && labels[1].startsWith('More difficult') && labels[2].startsWith('Black diamond') && labels[3].startsWith('Full mountain'), JSON.stringify(labels));
+    assert.doesNotMatch(await page.textContent('#start-panel'), /Green circle|Blue square/);
     await page.close();
   });
 
@@ -164,7 +177,7 @@ describe('Prime Slalom page', () => {
     await page.close();
   });
 
-  it('passing Blue (2 wrong flags) unlocks Black diamond and offers Next trail; a reload resets it', async () => {
+  it('passing More difficult (2 wrong flags) unlocks Black diamond and offers Next trail; a reload resets it', async () => {
     const page = await open();
     await start(page, 'blue');
     await playRace(page, ['wrong', 'right', 'wrong']);
@@ -246,13 +259,13 @@ describe('Prime Slalom page', () => {
     const seen = new Set();
     for (let t = 0; t < 600 && seen.size < 3; t++) {
       const txt = await page.evaluate(() => { const b = document.querySelector('#banner'); return b && !b.hidden ? b.textContent : ''; });
-      for (const w of ['Green circle', 'Blue square', 'Black diamond']) if (txt.includes(w)) seen.add(w);
+      for (const w of ['Easiest', 'More difficult', 'Black diamond']) if (txt.includes(w)) seen.add(w);
       const s = await state(page);
       if (s.over) break;
       await page.keyboard.press(String(await laneFor(page, 'right') + 1));
       await page.waitForTimeout(40);
     }
-    assert.deepEqual([...seen].sort(), ['Black diamond', 'Blue square', 'Green circle']);
+    assert.deepEqual([...seen].sort(), ['Black diamond', 'Easiest', 'More difficult']);
     await page.close();
   });
 
@@ -262,6 +275,85 @@ describe('Prime Slalom page', () => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
     const w = await page.$eval('#slope .row.next .flag', e => e.getBoundingClientRect().width);
     assert.ok(w >= 44, `flag tap target ${w}px`);
+    await page.close();
+  });
+
+  it('lets students choose divisibility, with divisors grouped by level and the hard ones locked', async () => {
+    const page = await open();
+    await page.check('input[name=find][value=divisible]');
+    assert.equal(await page.isVisible('#divisor-choices'), true);
+    assert.equal(await page.isVisible('#trail-choices'), false);
+    assert.deepEqual(await divisorOpen(page), { 2: true, 5: true, 10: true, 3: true, 9: true, 4: true, 6: false, 8: false, 7: false, 11: false });
+    const groups = await page.$$eval('#divisor-choices .tier-row', rows => rows.map(r => r.textContent.replace(/\s+/g, ' ').trim()));
+    assert.ok(/^Easiest/.test(groups[0]) && /^More difficult/.test(groups[1]) && /^Black diamond/.test(groups[2]) && /^Double black diamond/.test(groups[3]), JSON.stringify(groups));
+    await page.check('input[name=find][value=prime]');
+    assert.equal(await page.isVisible('#trail-choices'), true);
+    await page.close();
+  });
+
+  it('a ÷4 run has exactly one multiple of 4 per row, and a wrong flag shows the remainder and the divisibility tip', async () => {
+    const page = await open();
+    await startDiv(page, 4);
+    const s = await state(page);
+    assert.deepEqual([s.challenge, s.level], ['div-4', 'blue']);
+    const rows = await page.evaluate(() => window.primeSlalom.run.rows.map(r => r.numbers));
+    assert.ok(rows.every(nums => nums.filter(n => n % 4 === 0).length === 1));
+    assert.match(await page.textContent('#course-label'), /÷4/);
+    const lane = await laneFor(page, 'wrong');
+    const n = await page.evaluate(l => window.primeSlalom.run.rows[0].numbers[l], lane);
+    await page.keyboard.press(String(lane + 1));
+    await page.waitForSelector('#popup:not([hidden])', { timeout: 10000 });
+    const pop = await page.textContent('#popup');
+    assert.ok(pop.includes(`${n} is not divisible by 4`) && pop.includes(`${n} ÷ 4 = ${Math.floor(n / 4)} remainder ${n % 4}`), pop);
+    assert.match(await page.textContent('#feedback'), /last two digits/);
+    await page.close();
+  });
+
+  it('passing a More difficult divisibility race unlocks Black diamond (÷6, ÷8 and Black diamond primes), and Next level starts ÷6', async () => {
+    const page = await open();
+    await startDiv(page, 3);
+    await playRace(page, ['wrong']);
+    await page.waitForSelector('#end-panel:not([hidden])');
+    assert.match(await page.textContent('#unlock-note'), /Black diamond unlocked/);
+    assert.match(await page.textContent('#next-trail'), /÷6/);
+    await page.click('#change-trail');
+    assert.deepEqual(await divisorOpen(page), { 2: true, 5: true, 10: true, 3: true, 9: true, 4: true, 6: true, 8: true, 7: false, 11: false });
+    assert.equal((await trailOpen(page)).black, true);
+    await page.close();
+  });
+
+  it('passing a Black diamond race unlocks Double black diamond (÷7 and ÷11)', async () => {
+    const page = await open('?checks&speed=8');
+    await startDiv(page, 9); await playRace(page);
+    await page.waitForSelector('#next-trail:visible');
+    await page.click('#next-trail');
+    assert.equal((await state(page)).challenge, 'div-6');
+    await playRace(page);
+    await page.waitForSelector('#end-panel:not([hidden])');
+    assert.match(await page.textContent('#unlock-note'), /Double black diamond unlocked/);
+    await page.click('#change-trail');
+    await page.check('input[name=find][value=divisible]');
+    assert.equal((await divisorOpen(page))[7], true);
+    assert.equal((await divisorOpen(page))[11], true);
+    await page.close();
+  });
+
+  it('the speed meter rises after 3 right in a row and falls after a miss', async () => {
+    const page = await open('?checks&speed=4');
+    await start(page, 'green');
+    const meter = () => page.$eval('#speed-meter', m => Number(m.value));
+    const at0 = await meter();
+    let seen = -1, plan = ['right', 'right', 'right', 'wrong'], afterThree = null;
+    for (let t = 0; t < 900; t++) {
+      const s = await state(page);
+      if (s.next === 3 && afterThree === null) afterThree = await meter();
+      if (s.next >= 4) break;
+      if (s.next !== seen) { seen = s.next; await page.keyboard.press(String(await laneFor(page, plan[s.next]) + 1)); }
+      await page.waitForTimeout(30);
+    }
+    const afterMiss = await meter();
+    assert.ok(afterThree > at0, `meter ${at0} → ${afterThree} after 3 right`);
+    assert.ok(afterMiss < afterThree, `meter ${afterThree} → ${afterMiss} after a miss`);
     await page.close();
   });
 

@@ -1,16 +1,18 @@
 // Prime Slalom page: draws the run from game.js and connects the controls.
-import { createProgress, isUnlocked, recordResult, divisibleMessage, explainNumber, LEVEL_LABELS, NEXT_LEVEL, CRASH_AFTER, PENALTY_SECONDS, SECTIONS } from './rules.js';
-import { createRun, pickLane, steer, confirmSteer, setPaused, tick, passSide, LANES, LEAD_ROWS } from './game.js';
-import { svg, VIEW, DEFS, BACKDROP, flagMarkup, signMarkup, SKIER } from './art.js';
+import { createProgress, isUnlocked, recordResult, nextRun, getChallenge, LEVEL_LABELS, TIER_LABELS, DIVISOR_TIER, CRASH_AFTER, PENALTY_SECONDS, SECTIONS } from './rules.js';
+import { createRun, pickLane, steer, confirmSteer, setPaused, tick, passSide, LANES, LEAD_ROWS, SIDE_OFFSET } from './game.js';
+import { svg, VIEW, DEFS, BACKDROP, flagMarkup, signMarkup, signX, SKIER } from './art.js';
 
 const $ = id => document.getElementById(id);
 const el = {
-  art: $('slope-art'), slope: $('slope'), banner: $('banner'), popup: $('popup'),
+  art: $('slope-art'), slope: $('slope'), banner: $('banner'), popup: $('popup'), speedNote: $('speed-note'),
   courseLabel: $('course-label'), flagStatus: $('flag-status'),
   startPanel: $('start-panel'), runPanel: $('run-panel'), endPanel: $('end-panel'),
+  trailChoices: $('trail-choices'), divisorChoices: $('divisor-choices'),
   start: $('start-run'), trailLabel: $('trail-label'), clock: $('clock'), penalties: $('penalties'),
   streakRow: $('streak-row'), streak: $('streak'), feedback: $('feedback'), progress: $('course-progress'),
-  pause: $('pause'), restart: $('restart'), practiceHint: $('practice-hint'), blackLock: $('black-lock'),
+  speedRow: $('speed-row'), speedMeter: $('speed-meter'),
+  pause: $('pause'), restart: $('restart'), practiceHint: $('practice-hint'),
   endTitle: $('end-title'), endText: $('end-text'), unlockNote: $('unlock-note'), review: $('review'),
   next: $('next-trail'), again: $('play-again'), change: $('change-trail'),
 };
@@ -20,11 +22,12 @@ const CHECKS = params.has('checks');                       // used only by the a
 const SPEED = CHECKS ? Number(params.get('speed')) || 1 : 1;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const progress = createProgress(); // in memory only: every visit starts fresh
-let run = null, layers = null, lastFrame = 0, frame = 0, popupTimer = 0, bannerTimer = 0, crashTimer = 0, trail = [];
+let run = null, layers = null, lastFrame = 0, frame = 0, popupTimer = 0, bannerTimer = 0, speedTimer = 0, crashTimer = 0, trail = [];
 
 const SYMBOL = key => `<span class="sym ${key}" aria-hidden="true"></span>`;
 const formatClock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const screenY = pos => VIEW.skierY - (pos - run.d) * VIEW.rowPx;
+const runName = r => r.challenge.kind === 'prime' ? `${LEVEL_LABELS[r.level]} · primes` : `${r.challenge.short} · ${TIER_LABELS[r.level]}`;
 
 // ---------- Drawing ----------
 function buildSlope() {
@@ -41,6 +44,13 @@ function buildSlope() {
   return { tracks, trees, signs, rows, skier };
 }
 
+function addSign(section, pos) {
+  const sign = svg('g', { class: 'sign' }, signMarkup(section));
+  sign.dataset.pos = pos; sign.dataset.x = signX(section);
+  layers.signs.append(sign);
+  return sign;
+}
+
 function drawCourse() {
   layers.rows.replaceChildren(); layers.signs.replaceChildren();
   run.rows.forEach((row, i) => {
@@ -53,35 +63,8 @@ function drawCourse() {
     });
     row.el = g;
     layers.rows.append(g);
-    if (i === 0 || run.rows[i - 1].section !== row.section) { // a trail sign where each trail begins
-      const sign = svg('g', { class: 'sign' }, signMarkup(row.section));
-      sign.dataset.pos = row.pos - 0.45;
-      layers.signs.append(sign);
-    }
+    if (i === 0 || run.rows[i - 1].section !== row.section) addSign(row.section, row.pos - 0.45); // a sign where each trail begins
   });
-}
-
-function render() {
-  const w = VIEW.width;
-  run.rows.forEach((row, i) => {
-    const y = screenY(row.pos) - 40;
-    row.el.setAttribute('transform', `translate(0 ${y.toFixed(1)})`);
-    row.el.style.display = y < -140 || y > VIEW.height + 40 ? 'none' : '';
-    row.el.classList.toggle('next', i === run.next && !run.over);
-    if (i === run.next && !run.over) row.el.querySelectorAll('.flag').forEach(f => f.classList.toggle('picked', Number(f.dataset.lane) === run.target));
-  });
-  for (const sign of layers.signs.children) sign.setAttribute('transform', `translate(96 ${screenY(Number(sign.dataset.pos)).toFixed(1)})`);
-  placeTrees(run.d);
-  // Ski tracks behind the skier show the carving line.
-  layers.tracks.setAttribute('points', trail.map(([d, x]) => `${(x * w).toFixed(1)},${(VIEW.skierY + 46 + (run.d - d) * VIEW.rowPx).toFixed(1)}`).join(' '));
-  const lean = reducedMotion() ? 0 : Math.max(-24, Math.min(24, (run.leanX ?? 0) * 260));
-  layers.skier.setAttribute('transform', `translate(${(run.x * w).toFixed(1)} ${VIEW.skierY}) rotate(${lean.toFixed(1)})`);
-  el.clock.textContent = run.mode === 'race' ? formatClock(run.time) : 'No clock';
-  el.penalties.textContent = run.mode === 'race' ? `+${run.penalties} s` : '—';
-  el.flagStatus.textContent = run.over ? (run.crashed ? 'WIPEOUT' : 'FINISHED') : `FLAG ${Math.min(run.next + 1, run.rows.length)} OF ${run.rows.length}`;
-  el.progress.value = run.next;
-  el.streak.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('on', i < run.streak));
-  el.streak.setAttribute('aria-label', `${run.streak} of ${CRASH_AFTER}`);
 }
 
 /** Trees repeat down both edges and scroll with the slope. */
@@ -94,6 +77,31 @@ function placeTrees(d) {
   });
 }
 
+function render() {
+  const w = VIEW.width;
+  run.rows.forEach((row, i) => {
+    const y = screenY(row.pos) - 40;
+    row.el.setAttribute('transform', `translate(0 ${y.toFixed(1)})`);
+    row.el.style.display = y < -140 || y > VIEW.height + 40 ? 'none' : '';
+    row.el.classList.toggle('next', i === run.next && !run.over);
+    if (i === run.next && !run.over) row.el.querySelectorAll('.flag').forEach(f => f.classList.toggle('picked', Number(f.dataset.lane) === run.target));
+  });
+  for (const sign of layers.signs.children) sign.setAttribute('transform', `translate(${sign.dataset.x} ${screenY(Number(sign.dataset.pos)).toFixed(1)})`);
+  placeTrees(run.d);
+  // Ski tracks behind the skier show the carving line.
+  layers.tracks.setAttribute('points', trail.map(([d, x]) => `${(x * w).toFixed(1)},${(VIEW.skierY + 46 + (run.d - d) * VIEW.rowPx).toFixed(1)}`).join(' '));
+  const lean = reducedMotion() ? 0 : Math.max(-22, Math.min(22, run.vx * 90)); // lean into the turn
+  layers.skier.setAttribute('transform', `translate(${(run.x * w).toFixed(1)} ${VIEW.skierY}) rotate(${lean.toFixed(1)})`);
+  el.clock.textContent = run.mode === 'race' ? formatClock(run.time) : 'No clock';
+  el.penalties.textContent = run.mode === 'race' ? `+${run.penalties} s` : '—';
+  el.flagStatus.textContent = run.over ? (run.crashed ? 'WIPEOUT' : 'FINISHED') : `FLAG ${Math.min(run.next + 1, run.rows.length)} OF ${run.rows.length}`;
+  el.progress.value = run.next;
+  el.speedMeter.value = Math.round((run.speed - 1) * 100);
+  el.speedMeter.setAttribute('aria-valuetext', `${Math.round(run.speed * 100)}% of normal speed`);
+  el.streak.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('on', i < run.streak));
+  el.streak.setAttribute('aria-label', `${run.streak} of ${CRASH_AFTER}`);
+}
+
 // ---------- Messages ----------
 function say(text, kind = '') { el.feedback.textContent = text; el.feedback.className = `feedback ${kind}`; }
 
@@ -102,8 +110,14 @@ function showBanner(html, ms = 1600) {
   clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { el.banner.hidden = true; }, ms);
 }
 
+function showSpeedNote(change) {
+  el.speedNote.textContent = change === 'up' ? 'Faster ↑' : 'Slower ↓';
+  el.speedNote.className = `speed-note ${change}`; el.speedNote.hidden = false;
+  clearTimeout(speedTimer); speedTimer = setTimeout(() => { el.speedNote.hidden = true; }, 1400);
+}
+
 function showPopup(number, flagEl) {
-  const msg = divisibleMessage(number);
+  const msg = run.challenge.popup(number);
   el.popup.replaceChildren(Object.assign(document.createElement('strong'), { textContent: msg.title }), document.createTextNode(msg.body));
   const box = flagEl.getBoundingClientRect(), area = el.slope.getBoundingClientRect();
   const half = Math.min(130, area.width / 2 - 8);
@@ -116,22 +130,25 @@ function showPopup(number, flagEl) {
 function hidePopup() { clearTimeout(popupTimer); el.popup.hidden = true; }
 
 // ---------- Run flow ----------
-function startRun(level, mode) {
-  cancelAnimationFrame(frame); clearTimeout(crashTimer); hidePopup(); el.banner.hidden = true;
-  run = createRun({ level, mode });
+function startRun({ challenge, level, mode }) {
+  cancelAnimationFrame(frame); clearTimeout(crashTimer); hidePopup();
+  el.banner.hidden = true; el.speedNote.hidden = true;
+  run = createRun({ challenge, level, mode });
   trail = [];
-  layers = layers || buildSlope();
   layers.skier.querySelector('#skier-body').classList.remove('crashing');
   layers.skier.classList.remove('crashing');
   drawCourse();
   el.startPanel.hidden = true; el.endPanel.hidden = true; el.runPanel.hidden = false;
-  el.trailLabel.innerHTML = `${SYMBOL(level)}${LEVEL_LABELS[level]}${mode === 'practice' ? ' · practice' : ''}`;
-  el.courseLabel.textContent = `GIANT SLALOM · ${LEVEL_LABELS[level].toUpperCase()}`;
+  el.trailLabel.innerHTML = `${SYMBOL(run.level)}${runName(run)}${mode === 'practice' ? ' · practice' : ''}`;
+  el.courseLabel.textContent = `GIANT SLALOM · ${run.challenge.kind === 'prime' ? `PRIMES · ${LEVEL_LABELS[run.level]}` : `${run.challenge.short} · ${TIER_LABELS[run.level]}`}`.toUpperCase();
   el.streakRow.hidden = mode !== 'race';
+  el.speedRow.hidden = mode !== 'race';
   el.practiceHint.hidden = mode !== 'practice';
   el.progress.max = run.rows.length;
   el.pause.textContent = 'Pause';
-  say(mode === 'race' ? 'Go! Pick the prime flag in the next row.' : 'Practice: the slope waits at each row until you pick a flag.');
+  const goal = run.challenge.kind === 'prime' ? 'the prime flag' : `the multiple of ${run.challenge.divisor}`;
+  say(mode === 'race' ? `Go! Pick ${goal} in the next row.` : `Practice: the slope waits at each row until you pick ${goal}.`);
+  if (run.challenge.kind === 'divisible') showBanner(`${SYMBOL(run.level)}Divisible by ${run.challenge.divisor}`, 1800);
   render();
   lastFrame = performance.now();
   frame = requestAnimationFrame(loop);
@@ -145,25 +162,30 @@ function choose(rowIndex, lane) {
 function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000) * SPEED;
   lastFrame = now;
-  const before = run.x;
   for (const event of tick(run, dt)) handle(event);
-  run.leanX = dt > 0 ? (run.x - before) / dt : 0;
   if (!run.paused) { trail.push([run.d, run.x]); while (trail.length && run.d - trail[0][0] > 0.75) trail.shift(); }
   render();
   if (!run.over) frame = requestAnimationFrame(loop);
 }
 
 function handle(event) {
-  if (event.type === 'section') showBanner(`${SYMBOL(event.section.key)}${event.section.label}`);
+  if (event.type === 'section' && run.challenge.kind === 'prime') showBanner(`${SYMBOL(event.section.key)}${event.section.label}`);
+  if (event.type === 'speed') showSpeedNote(event.change);
   if (event.type === 'resolve') {
     const row = run.rows[event.rowIndex], flagEl = row.el.querySelector(`.flag[data-lane="${event.lane}"]`);
     row.el.classList.add('done');
     flagEl.classList.add(event.correct ? 'right' : 'wrong');
-    if (event.correct) say(`✓ ${explainNumber(event.number)}`, 'good');
+    if (event.correct) say(`✓ ${run.challenge.rightText(event.number)}`, 'good');
     else {
       showPopup(event.number, flagEl);
+      const answerWord = run.challenge.kind === 'prime' ? 'The prime was' : 'The right flag was';
       const streak = run.mode === 'race' && event.streak < CRASH_AFTER ? ` (${event.streak} in a row)` : '';
-      say(`✗ ${explainNumber(event.number)} The prime was ${event.prime}.${event.penalty ? ` +${PENALTY_SECONDS} s` : ''}${streak}`, 'bad');
+      say([
+        `✗ ${run.challenge.wrongText(event.number)}`,
+        `${answerWord} ${event.answer}.`,
+        event.penalty ? `+${PENALTY_SECONDS} s${streak}.` : '',
+        run.challenge.kind === 'divisible' ? `Tip: ${run.challenge.tip}` : '',
+      ].filter(Boolean).join(' '), 'bad');
     }
   }
   if (event.type === 'crash') {
@@ -176,29 +198,34 @@ function handle(event) {
   if (event.type === 'finish') endRun(event.result);
 }
 
+let upNext = null;
 function endRun(result = null) {
-  const label = LEVEL_LABELS[run.level], misses = run.misses.length;
+  const label = runName(run), misses = run.misses.length;
   const times = `Course time ${run.time.toFixed(1)} s + ${run.penalties} s penalties = ${(run.time + run.penalties).toFixed(1)} s.`;
-  let title, text, note = '', next = false;
+  let title, text, note = '';
+  upNext = null;
   if (!result) { title = 'Wipeout!'; text = `Three wrong flags in a row. You made it past ${run.next} of ${run.rows.length} flags.`; }
-  else if (run.mode === 'practice') { title = 'Run complete'; text = `You picked the prime in ${run.rows.length - misses} of ${run.rows.length} rows. Practice runs don't unlock trails.`; }
+  else if (run.mode === 'practice') { title = 'Run complete'; text = `You picked the right flag in ${run.rows.length - misses} of ${run.rows.length} rows. Practice runs don't unlock levels.`; }
   else if (run.level === 'full') { title = 'Finish!'; text = times; }
   else if (result.passed) {
     const unlocked = recordResult(progress, result);
     title = `Finish! ${label} passed`; text = `${times} ${misses} wrong flag${misses === 1 ? '' : 's'}.`;
-    note = unlocked ? `${LEVEL_LABELS[unlocked]} unlocked!` : NEXT_LEVEL[run.level] ? '' : 'You conquered every trail. Try Full mountain next!';
-    next = Boolean(NEXT_LEVEL[run.level]);
-  } else { title = 'Finish! So close'; text = `${times} ${misses} wrong flags. Finish with 2 or fewer to pass ${label}.`; }
+    upNext = nextRun({ challenge: run.challenge.key, level: run.level });
+    if (unlocked) note = `${TIER_LABELS[unlocked]} unlocked!`;
+    else if (run.level === 'double') note = 'You conquered the hardest slope on the mountain!';
+    else if (!upNext) note = 'Ready for more? Try divisibility by 7 or 11 on the Double black diamond.';
+  } else { title = 'Finish! So close'; text = `${times} ${misses} wrong flags. Finish with 2 or fewer to pass.`; }
   el.endTitle.textContent = title; el.endText.textContent = text;
   el.unlockNote.textContent = note; el.unlockNote.hidden = !note;
-  el.next.hidden = !next;
+  el.next.hidden = !upNext;
+  if (upNext) el.next.textContent = `Next level: ${upNext.challenge === 'prime' ? LEVEL_LABELS[upNext.level] : getChallenge(upNext.challenge).short} →`;
   el.again.textContent = title.includes('passed') ? 'Play again ↻' : 'Try again ↻';
-  el.review.replaceChildren(...[...new Set(run.misses)].map(n => Object.assign(document.createElement('li'), { textContent: explainNumber(n) })));
+  el.review.replaceChildren(...[...new Set(run.misses)].map(n => Object.assign(document.createElement('li'), { textContent: run.challenge.wrongText(n) })));
   el.review.hidden = !run.misses.length;
   refreshLocks();
   el.runPanel.hidden = true; el.endPanel.hidden = false;
   render();
-  (next ? el.next : el.again).focus({ preventScroll: true });
+  (upNext ? el.next : el.again).focus({ preventScroll: true });
 }
 
 function togglePause(force) {
@@ -209,22 +236,43 @@ function togglePause(force) {
   else { lastFrame = performance.now(); say('Back on the slope.'); }
 }
 
+// ---------- Start screen ----------
+const chosen = name => document.querySelector(`input[name=${name}]:checked`)?.value;
+
 function refreshLocks() {
   document.querySelectorAll('input[name=trail]').forEach(input => { input.disabled = !isUnlocked(progress, input.value); });
-  el.blackLock.hidden = isUnlocked(progress, 'black');
-  if (document.querySelector('input[name=trail]:checked')?.disabled) document.querySelector('input[name=trail][value=green]').checked = true;
+  document.querySelectorAll('input[name=divisor]').forEach(input => { input.disabled = !isUnlocked(progress, DIVISOR_TIER[input.value]); });
+  document.querySelectorAll('.lock').forEach(note => { note.hidden = isUnlocked(progress, note.dataset.lock); });
+  for (const name of ['trail', 'divisor']) {
+    const checked = document.querySelector(`input[name=${name}]:checked`);
+    if (!checked || checked.disabled) document.querySelector(`input[name=${name}]:not(:disabled)`).checked = true;
+  }
+  showFindChoices();
 }
 
-const chosen = name => document.querySelector(`input[name=${name}]:checked`).value;
-el.start.addEventListener('click', () => startRun(chosen('trail'), chosen('mode')));
-el.again.addEventListener('click', () => startRun(run.level, run.mode));
-el.restart.addEventListener('click', () => startRun(run.level, run.mode));
-el.next.addEventListener('click', () => {
-  const next = NEXT_LEVEL[run.level];
-  document.querySelector(`input[name=trail][value=${next}]`).checked = true;
-  startRun(next, run.mode);
+function showFindChoices() {
+  const divisible = chosen('find') === 'divisible';
+  el.trailChoices.hidden = divisible;
+  el.divisorChoices.hidden = !divisible;
+}
+
+function selectFor({ challenge, level }) {
+  const isPrime = challenge === 'prime';
+  document.querySelector(`input[name=find][value=${isPrime ? 'prime' : 'divisible'}]`).checked = true;
+  if (isPrime) document.querySelector(`input[name=trail][value=${level}]`).checked = true;
+  else document.querySelector(`input[name=divisor][value="${getChallenge(challenge).divisor}"]`).checked = true;
+}
+
+document.querySelectorAll('input[name=find]').forEach(input => input.addEventListener('change', showFindChoices));
+el.start.addEventListener('click', () => {
+  const challenge = chosen('find') === 'divisible' ? `div-${chosen('divisor')}` : 'prime';
+  startRun({ challenge, level: chosen('trail'), mode: chosen('mode') });
 });
-el.change.addEventListener('click', () => { refreshLocks(); el.endPanel.hidden = true; el.startPanel.hidden = false; el.flagStatus.textContent = 'READY'; });
+const again = () => startRun({ challenge: run.challenge.key, level: run.level, mode: run.mode });
+el.again.addEventListener('click', again);
+el.restart.addEventListener('click', again);
+el.next.addEventListener('click', () => { selectFor(upNext); startRun({ ...upNext, mode: run.mode }); });
+el.change.addEventListener('click', () => { selectFor({ challenge: run.challenge.key, level: run.level }); refreshLocks(); el.endPanel.hidden = true; el.startPanel.hidden = false; el.flagStatus.textContent = 'READY'; });
 el.pause.addEventListener('click', () => togglePause());
 
 document.addEventListener('keydown', e => {
@@ -247,7 +295,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) toggl
 // Draw an empty slope with the first trail sign before the first run.
 layers = buildSlope();
 placeTrees(0);
-layers.skier.setAttribute('transform', `translate(${LANES[1] * VIEW.width + passSide(0) * 0.075 * VIEW.width} ${VIEW.skierY})`);
-layers.signs.append(Object.assign(svg('g', { class: 'sign', transform: `translate(96 ${VIEW.skierY - LEAD_ROWS * VIEW.rowPx + 0.45 * VIEW.rowPx})` }, signMarkup(SECTIONS[0]))));
+layers.skier.setAttribute('transform', `translate(${(LANES[1] + passSide(0) * SIDE_OFFSET) * VIEW.width} ${VIEW.skierY})`);
+addSign(SECTIONS[0], 0).setAttribute('transform', `translate(${signX(SECTIONS[0])} ${VIEW.skierY - (LEAD_ROWS - 0.45) * VIEW.rowPx})`);
 refreshLocks();
 if (CHECKS) window.primeSlalom = { get run() { return run; }, progress };

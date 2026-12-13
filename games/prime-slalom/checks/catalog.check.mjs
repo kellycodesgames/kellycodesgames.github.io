@@ -32,6 +32,8 @@ describe('arcade catalog (same checks as catalog/catalog.test.js)', () => {
     assert.equal(entry.href, '/games/prime-slalom/');
     assert.match(entry.status, /prototype/i);
     assert.ok(entry.skills.some(skill => /prime/i.test(skill)));
+    assert.ok(entry.skills.some(skill => /divisib/i.test(skill)));
+    assert.match(entry.description, /divisib|multiples/i, 'card mentions the divisibility runs');
   });
 });
 

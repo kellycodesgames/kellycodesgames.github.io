@@ -31,10 +31,10 @@ export const games = [
   {
     id: 'prime-slalom',
     title: 'Prime Slalom',
-    description: 'Carve around the flag with the prime number; look-alikes like 51 and 91 lie in wait.',
+    description: 'Carve around primes or multiples of 2 to 11; look-alikes like 51 and 91 lie in wait.',
     href: '/games/prime-slalom/',
     cover: new URL('./prime-slalom/assets/prime-slalom-cover.svg', import.meta.url).href,
-    skills: ['Prime numbers', 'Divisibility', 'Race + practice modes'],
+    skills: ['Prime numbers', 'Divisibility rules', 'Race + practice modes'],
     status: 'Playable prototype · work in progress',
   },
 ];

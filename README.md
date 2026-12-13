@@ -49,7 +49,7 @@ games/abominable/            Abominable! vocabulary snowball-fight game
   RESEARCH.md               Yeti art and vocabulary references
   IMPLEMENTATION_PLAN.md     Current review and follow-up status
 games/factor-sprint/         Factor Sprint visual-preview workspace
-games/prime-slalom/          Prime Slalom prime-number ski race (see its README.md)
+games/prime-slalom/          Prime Slalom ski race: primes and divisibility by 2–11 (see its README.md)
 scripts/browser-check.mjs   Shared-site browser verification
 verification/               Shared-site verification evidence
 vite.config.js              One multi-page server/build configuration

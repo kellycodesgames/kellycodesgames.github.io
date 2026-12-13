@@ -33,15 +33,21 @@ export function flagMarkup(number, side) {
 }
 
 export function signMarkup(section) {
+  const width = 40 + section.short.length * 7.4;
+  const left = -width / 2;
   const symbol = {
-    green: '<circle cx="-18" cy="-13" r="9" fill="#2e8b3a"/>',
-    blue: '<rect x="-27" y="-22" width="18" height="18" fill="#1f5fbf"/>',
-    black: '<rect x="-24" y="-19" width="13" height="13" fill="#111" transform="rotate(45 -17.5 -12.5)"/>',
+    green: `<circle cx="${left + 15}" cy="-13" r="8" fill="#2e8b3a"/>`,
+    blue: `<rect x="${left + 7}" y="-21" width="16" height="16" fill="#1f5fbf"/>`,
+    black: `<rect x="${left + 9}" y="-19" width="12" height="12" fill="#111" transform="rotate(45 ${left + 15} -13)"/>`,
+    double: `<rect x="${left + 5}" y="-17" width="9" height="9" fill="#111" transform="rotate(45 ${left + 9.5} -12.5)"/><rect x="${left + 16}" y="-17" width="9" height="9" fill="#111" transform="rotate(45 ${left + 20.5} -12.5)"/>`,
   }[section.key];
   return `<rect x="-2" y="0" width="4" height="54" fill="#6b4a33"/>
-    <rect x="-34" y="-30" width="68" height="34" rx="5" fill="#fff" stroke="#1d2a35" stroke-width="1.5"/>${symbol}
-    <text x="10" y="-8" class="sign-text">${section.short.toUpperCase()}</text>`;
+    <rect x="${left}" y="-30" width="${width}" height="34" rx="5" fill="#fff" stroke="#1d2a35" stroke-width="1.5"/>${symbol}
+    <text x="${left + 30}" y="-8" class="sign-text">${section.short}</text>`;
 }
+
+/** Signs stand on the left snow bank, so wide signs grow to the right. */
+export const signX = section => 20 + (40 + section.short.length * 7.4) / 2;
 
 /** The skier, seen from behind while carving up the slope. Parts have ids so the crash animation can move them. */
 export const SKIER = `

@@ -19,7 +19,7 @@ h2 { font-size: 28px; color: #1d2a35; }
 .slope { position: relative; }
 #slope-art { display: block; width: 100%; height: auto; max-height: calc(100dvh - 150px); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .tracks { fill: none; stroke: #c9dbe6; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.sign-text { font: 700 11px 'Trebuchet MS', system-ui, sans-serif; fill: #1d2a35; text-anchor: middle; }
+.sign-text { font: 700 11px 'Trebuchet MS', system-ui, sans-serif; fill: #1d2a35; text-anchor: start; letter-spacing: .02em; }
 
 .row.red-row { --flag: #c8372d; } .row.blue-row { --flag: #1f5fbf; }
 .flag { cursor: pointer; outline: none; }
@@ -37,6 +37,8 @@ h2 { font-size: 28px; color: #1d2a35; }
 .flag.wrong .num { text-decoration: line-through; }
 
 .banner { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; background: #fff; color: #1d2a35; border: 2px solid #1d2a35; border-radius: 10px; padding: 10px 20px; font: 400 26px Georgia, serif; white-space: nowrap; pointer-events: none; }
+.speed-note { position: absolute; right: 14px; top: 12px; border-radius: 999px; padding: 6px 14px; font-weight: bold; font-size: 15px; color: #fff; pointer-events: none; }
+.speed-note.up { background: #2e7a35; } .speed-note.down { background: #a5361f; }
 .popup { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: min(260px, 90%); background: #fff; color: #1d2a35; border: 2px solid #a5361f; border-radius: 10px; padding: 8px 14px; font-size: 15px; text-align: center; pointer-events: none; z-index: 2; }
 .popup strong { display: block; font-size: 17px; color: #a5361f; }
 .popup::after { content: ''; position: absolute; left: 50%; bottom: -10px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #a5361f; }
@@ -46,6 +48,9 @@ h2 { font-size: 28px; color: #1d2a35; }
 .sym.green { background: #2e8b3a; border-radius: 50%; }
 .sym.blue { background: #1f5fbf; }
 .sym.black { background: #111; transform: rotate(45deg) scale(.8); }
+.sym.double { position: relative; width: 26px; background: none; }
+.sym.double::before, .sym.double::after { content: ''; position: absolute; top: 2px; width: 11px; height: 11px; background: #111; transform: rotate(45deg); }
+.sym.double::before { left: 1px; } .sym.double::after { left: 14px; }
 .sym.full { width: 22px; background: linear-gradient(90deg, #2e8b3a 0 33%, #1f5fbf 33% 66%, #111 66%); border-radius: 2px; }
 
 /* Card */
@@ -60,6 +65,14 @@ h2 { font-size: 28px; color: #1d2a35; }
 .choices label:has(input:checked) { border: 2px solid #1d3346; font-weight: bold; }
 .choices label:has(input:disabled) { opacity: .5; cursor: not-allowed; }
 .choices small { font-weight: normal; color: #5d6b75; }
+.divisors { gap: 10px; }
+.tier-row { display: grid; grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr); align-items: center; gap: 8px; }
+.tier-name { display: flex; align-items: center; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chips label { min-height: 44px; min-width: 56px; justify-content: center; padding: 6px 10px; font-weight: bold; }
+.chips label input { margin-right: 6px; }
+.chips small { flex-basis: 100%; font-size: 12px; }
+@media (max-width: 420px) { .tier-row { grid-template-columns: minmax(0, 1fr); } }
 button { font: inherit; font-weight: bold; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #2b4257; background: transparent; color: inherit; cursor: pointer; }
 button:hover { background: #ebe2d0; }
 .primary { background: #a93e20; border-color: transparent; color: #fff; }
@@ -78,7 +91,9 @@ button:hover { background: #ebe2d0; }
 .feedback { background: #fffaf1; border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.45; min-height: 70px; }
 .feedback.good { background: #e4f1e1; }
 .feedback.bad { background: #fbe3dc; }
-.course { display: grid; gap: 6px; }
+.meter { display: grid; gap: 6px; }
+#speed-meter { accent-color: #d77d32; }
+#speed-meter::-webkit-progress-value { background: #d77d32; }
 progress { width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; accent-color: #1f5fbf; background: #e5dccb; }
 progress::-webkit-progress-bar { background: #e5dccb; }
 progress::-webkit-progress-value { background: #1f5fbf; }

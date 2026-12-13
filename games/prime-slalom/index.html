@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1d3346" />
-    <meta name="description" content="Carve around the flags with prime numbers in Prime Slalom, a winter ski race." />
+    <meta name="description" content="Carve around the flags with prime numbers, or with multiples of 2 to 11, in Prime Slalom, a winter ski race." />
     <title>Prime Slalom · Snowday Arcade</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
@@ -15,29 +15,46 @@
         <div class="slope-panel">
           <div class="slope-heading"><span id="course-label">GIANT SLALOM · 20 FLAGS</span><span id="flag-status">READY</span></div>
           <div id="slope" class="slope">
-            <svg id="slope-art" viewBox="0 0 740 600" role="group" aria-label="Ski slope with rows of three numbered flags. The skier must go around the flag with the prime number."></svg>
+            <svg id="slope-art" viewBox="0 0 740 600" role="group" aria-label="Ski slope with rows of three numbered flags. The skier must go around the flag with the right answer."></svg>
             <div id="banner" class="banner" hidden></div>
+            <div id="speed-note" class="speed-note" role="status" hidden></div>
             <div id="popup" class="popup" role="status" hidden></div>
           </div>
         </div>
         <section class="game-card" aria-labelledby="card-title">
           <div id="start-panel" class="panel">
             <p class="eyebrow">PRIME SLALOM</p>
-            <h2 id="card-title">Ski around the primes</h2>
-            <p>Each row has three flags and exactly one prime number. Carve around the prime flag. A wrong flag adds 3 seconds, and three wrong flags in a row means a wipeout.</p>
+            <h2 id="card-title">Ski around the right flag</h2>
+            <p>Each row has three flags and exactly one right answer. Carve around it. A wrong flag adds 3 seconds, and three wrong flags in a row means a wipeout.</p>
             <fieldset class="choices">
+              <legend>Find</legend>
+              <label><input type="radio" name="find" value="prime" checked />Prime numbers</label>
+              <label><input type="radio" name="find" value="divisible" />Divisible by…</label>
+            </fieldset>
+            <fieldset id="trail-choices" class="choices">
               <legend>Trail</legend>
-              <label><input type="radio" name="trail" value="green" checked /><span class="sym green" aria-hidden="true"></span>Green circle</label>
-              <label><input type="radio" name="trail" value="blue" /><span class="sym blue" aria-hidden="true"></span>Blue square</label>
-              <label><input type="radio" name="trail" value="black" disabled /><span class="sym black" aria-hidden="true"></span>Black diamond <small id="black-lock">· pass Blue to unlock</small></label>
+              <label><input type="radio" name="trail" value="green" checked /><span class="sym green" aria-hidden="true"></span>Easiest</label>
+              <label><input type="radio" name="trail" value="blue" /><span class="sym blue" aria-hidden="true"></span>More difficult</label>
+              <label><input type="radio" name="trail" value="black" disabled /><span class="sym black" aria-hidden="true"></span>Black diamond <small class="lock" data-lock="black">· pass a More difficult race</small></label>
               <label><input type="radio" name="trail" value="full" /><span class="sym full" aria-hidden="true"></span>Full mountain</label>
+            </fieldset>
+            <fieldset id="divisor-choices" class="choices divisors" hidden>
+              <legend>Divisible by · the number sets the slope</legend>
+              <div class="tier-row"><span class="tier-name"><span class="sym green" aria-hidden="true"></span>Easiest</span>
+                <span class="chips"><label><input type="radio" name="divisor" value="2" checked />÷2</label><label><input type="radio" name="divisor" value="5" />÷5</label><label><input type="radio" name="divisor" value="10" />÷10</label></span></div>
+              <div class="tier-row"><span class="tier-name"><span class="sym blue" aria-hidden="true"></span>More difficult</span>
+                <span class="chips"><label><input type="radio" name="divisor" value="3" />÷3</label><label><input type="radio" name="divisor" value="9" />÷9</label><label><input type="radio" name="divisor" value="4" />÷4</label></span></div>
+              <div class="tier-row"><span class="tier-name"><span class="sym black" aria-hidden="true"></span>Black diamond</span>
+                <span class="chips"><label><input type="radio" name="divisor" value="6" disabled />÷6</label><label><input type="radio" name="divisor" value="8" disabled />÷8</label><small class="lock" data-lock="black">pass a More difficult race</small></span></div>
+              <div class="tier-row"><span class="tier-name"><span class="sym double" aria-hidden="true"></span>Double black diamond</span>
+                <span class="chips"><label><input type="radio" name="divisor" value="7" disabled />÷7</label><label><input type="radio" name="divisor" value="11" disabled />÷11</label><small class="lock" data-lock="double">pass a Black diamond race</small></span></div>
             </fieldset>
             <fieldset class="choices">
               <legend>Mode</legend>
               <label><input type="radio" name="mode" value="race" checked />Race · against the clock</label>
               <label><input type="radio" name="mode" value="practice" />Practice · no clock, the slope waits</label>
             </fieldset>
-            <p class="note">Pass a trail by finishing a race with 2 or fewer wrong flags.</p>
+            <p class="note">Pass a level by finishing a race with 2 or fewer wrong flags. Get 3 right in a row to speed up.</p>
             <button id="start-run" class="primary" type="button">Start run →</button>
           </div>
 
@@ -49,8 +66,9 @@
               <div class="stat"><small>Penalties</small><strong id="penalties" class="penalty">+0 s</strong></div>
             </div>
             <div id="streak-row" class="streak-row">Misses in a row <span id="streak" class="dots" aria-label="0 of 3"><i></i><i></i><i></i></span> <span>· 3 = wipeout</span></div>
-            <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Pick the prime flag in the next row.</div>
-            <div class="course"><span class="eyebrow">COURSE</span><progress id="course-progress" max="20" value="0" aria-label="Flags passed"></progress></div>
+            <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">Pick the right flag in the next row.</div>
+            <div id="speed-row" class="meter"><span class="eyebrow">SPEED</span><progress id="speed-meter" max="50" value="0" aria-label="Speed boost from streaks"></progress></div>
+            <div class="meter"><span class="eyebrow">COURSE</span><progress id="course-progress" max="20" value="0" aria-label="Flags passed"></progress></div>
             <div class="actions"><button id="pause" type="button">Pause</button><button id="restart" type="button">Restart</button></div>
             <p class="hint">Tap a flag · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · steer <kbd>←</kbd> <kbd>→</kbd><span id="practice-hint" hidden> then <kbd>Enter</kbd></span> · <kbd>Space</kbd> pauses</p>
           </div>
@@ -62,7 +80,7 @@
             <p id="unlock-note" class="unlock-note" hidden></p>
             <ul id="review" class="review" aria-label="Numbers to review"></ul>
             <div class="actions">
-              <button id="next-trail" class="primary" type="button" hidden>Next trail →</button>
+              <button id="next-trail" class="primary" type="button" hidden>Next level →</button>
               <button id="play-again" type="button">Play again ↻</button>
               <button id="change-trail" type="button">Change trail</button>
             </div>
