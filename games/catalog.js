@@ -37,6 +37,15 @@ export const games = [
     skills: ['Prime numbers', 'Divisibility rules', 'Race + practice modes'],
     status: 'Playable prototype · work in progress',
   },
+  {
+    id: 'study-desk',
+    title: 'Study Desk',
+    description: 'Practice 3 or 5 test-style math problems; wrong answers name the likely mistake. In the style of the Hunter College High School exam; not affiliated with the school.',
+    href: '/games/study-desk/',
+    cover: new URL('./study-desk/assets/study-desk-cover.svg', import.meta.url).href,
+    skills: ['Test-style problem solving', 'Common mistakes', 'Shortcuts and estimation'],
+    status: 'Playable prototype · work in progress',
+  },
 ];
 
 export function validateCatalog(entries) {
