@@ -100,3 +100,12 @@ button { font: inherit; font-weight: 700; min-height: 48px; border-radius: 9px; 
   .title-row { flex-direction: column-reverse; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* "Start fresh": clear the list of seen problems */
+.seen-reset { margin-top: 18px; padding-top: 12px; border-top: 1px dashed #c9c0ab; font-size: 14px; color: #55676c; }
+.seen-reset p { margin: 0; }
+.text-btn { background: none; border: 0; padding: 4px 2px; min-height: 0; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.reset-confirm { margin-top: 10px; padding: 12px; border-radius: 10px; background: #fbeae7; color: #5c1d17; }
+.reset-confirm p { margin: 0 0 10px; font-weight: 700; }
+.reset-confirm button { margin: 0 8px 0 0; }
+.seen-reset[hidden], .reset-confirm[hidden] { display: none; }

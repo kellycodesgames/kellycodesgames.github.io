@@ -45,11 +45,11 @@ before(async () => { server = await serve(); base = `http://127.0.0.1:${server.a
 after(async () => { await browser?.close(); server?.close(); });
 
 // ?checks exposes the session and lets checks pretend time has passed; &first=HMxxx forces the first problem.
-async function open(query = '?checks', options = {}, beforeLoad) {
+async function open(query = '?checks', options = {}, beforeLoad, beforeLoadArg) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, ...options });
   page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(e.message));
-  if (beforeLoad) await page.addInitScript(beforeLoad);
+  if (beforeLoad) await page.addInitScript(beforeLoad, beforeLoadArg);
   await page.goto(`${base}/games/study-desk/${query}`);
   await page.waitForSelector('#start');
   return page;
@@ -248,6 +248,56 @@ describe('Study Desk page', () => {
     assert.match(await card.first().textContent(), /Study Desk/);
     const ok = await page.$eval('a[href="/games/study-desk/"] img', i => i.complete && i.naturalWidth > 0);
     assert.ok(ok, 'cover loads');
+    await page.close();
+  });
+
+  it('the arcade card fits its text: the "Open prototype" button sits fully inside the card', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`${base}/`);
+    await page.locator('.game-card-link[data-game="study-desk"]').waitFor({ timeout: 5000 });
+    const m = await page.$eval('.game-card-link[data-game="study-desk"]', card => {
+      const c = card.getBoundingClientRect(), b = card.querySelector('.game-action').getBoundingClientRect();
+      return { cardBottom: Math.round(c.bottom), buttonBottom: Math.round(b.bottom) };
+    });
+    assert.ok(m.buttonBottom <= m.cardBottom, `button bottom ${m.buttonBottom} is past card bottom ${m.cardBottom}`);
+    await page.close();
+  });
+
+  it('no history yet: the "Start fresh" line is hidden', async () => {
+    const page = await open('?checks', {}, () => localStorage.removeItem('studyDesk.seenProblems.v1'));
+    assert.equal(await page.isVisible('#seen-reset'), false);
+    await page.close();
+  });
+
+  it('"Start fresh" shows how many problems were seen and asks before clearing; Cancel keeps them', async () => {
+    const page = await open('?checks', {}, () => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('studyDesk.seenProblems.v1', JSON.stringify(['HM001', 'HM002', 'HM003', 'HM004', 'HM005', 'HM006', 'HM007', 'HM008', 'HM009', 'HM010', 'HM011', 'HM012'])); } });
+    assert.match(await page.textContent('#seen-reset'), /You.ve seen 12 of 120 problems\./);
+    assert.equal(await page.isVisible('#reset-confirm'), false);
+    await page.click('#reset-start');
+    const ask = await page.textContent('#reset-confirm');
+    assert.match(ask, /Are you sure\? You may see problems you.ve already done!/);
+    assert.match(await page.textContent('#reset-yes'), /Yes, clear history/);
+    assert.match(await page.textContent('#reset-cancel'), /Cancel/);
+    await page.click('#reset-cancel');
+    assert.equal(await page.isVisible('#reset-confirm'), false);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('studyDesk.seenProblems.v1'))).length, 12);
+    await page.close();
+  });
+
+  it('"Yes, clear history" empties the list, hides the line, and the next session can show any problem', async () => {
+    const all = Array.from({ length: 120 }, (_, i) => `HM${String(i + 1).padStart(3, '0')}`);
+    const page = await open('?checks', {}, (ids) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('studyDesk.seenProblems.v1', JSON.stringify(ids)); } }, all);
+    assert.match(await page.textContent('#seen-reset'), /120 of 120/);
+    await page.click('#reset-start');
+    await page.click('#reset-yes');
+    assert.equal(await page.isVisible('#seen-reset'), false);
+    const stored = await page.evaluate(() => localStorage.getItem('studyDesk.seenProblems.v1'));
+    assert.ok(stored === null || JSON.parse(stored).length === 0, 'history cleared');
+    await begin(page);
+    const first = (await current(page)).id;
+    const after = JSON.parse(await page.evaluate(() => localStorage.getItem('studyDesk.seenProblems.v1')));
+    assert.deepEqual(after, [first], 'only the new problem is remembered');
     await page.close();
   });
 

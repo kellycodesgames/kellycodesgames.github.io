@@ -34,6 +34,14 @@
         </fieldset>
         <p class="note">No calculator. Work on scrap paper, then fill in a bubble.</p>
         <button id="start" class="primary" type="button">Open the booklet →</button>
+        <div id="seen-reset" class="seen-reset" hidden>
+          <p><span id="seen-count"></span> <button id="reset-start" class="text-btn" type="button">Start fresh</button></p>
+          <div id="reset-confirm" class="reset-confirm" role="alertdialog" aria-labelledby="reset-question" hidden>
+            <p id="reset-question">Are you sure? You may see problems you’ve already done!</p>
+            <button id="reset-yes" class="primary" type="button">Yes, clear history</button>
+            <button id="reset-cancel" class="ghost" type="button">Cancel</button>
+          </div>
+        </div>
       </section>
 
       <section id="work" class="work" hidden aria-label="Practice problem">

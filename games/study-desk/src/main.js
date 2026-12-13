@@ -157,7 +157,18 @@ el.next.addEventListener('click', () => goNext());
 el.similar.addEventListener('click', () => goNext('similar'));
 el.random.addEventListener('click', () => goNext('random'));
 el.resultsBtn.addEventListener('click', showResults);
-el.again.addEventListener('click', () => { session = null; el.results.hidden = true; el.startPanel.hidden = false; el.start.focus(); });
+el.again.addEventListener('click', () => { session = null; el.results.hidden = true; el.startPanel.hidden = false; showSeenReset(); el.start.focus(); });
+
+// "Start fresh": forget which problems this device has seen, after asking first.
+function showSeenReset() {
+  $('seen-reset').hidden = seen.size === 0;
+  $('reset-confirm').hidden = true;
+  $('seen-count').textContent = `You’ve seen ${seen.size} of ${BANK.length} problems.`;
+}
+$('reset-start').addEventListener('click', () => { $('reset-confirm').hidden = false; $('reset-cancel').focus(); });
+$('reset-cancel').addEventListener('click', () => { $('reset-confirm').hidden = true; $('reset-start').focus(); });
+$('reset-yes').addEventListener('click', () => { seen.clear(); saveSeen(storage, seen); showSeenReset(); el.start.focus(); });
+showSeenReset();
 document.addEventListener('keydown', e => {
   if (!session || el.work.hidden || session.current.answered || e.altKey || e.ctrlKey || e.metaKey) return;
   const letter = e.key.toUpperCase();
