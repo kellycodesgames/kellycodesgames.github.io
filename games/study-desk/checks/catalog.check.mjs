@@ -32,6 +32,7 @@ describe('arcade catalog (same checks as catalog/catalog.test.js)', () => {
     assert.equal(entry.href, '/games/study-desk/');
     assert.match(entry.status, /prototype/i);
     assert.match(entry.description, /not affiliated/i);
+    assert.match(entry.description, /^Hunter-style math practice problems with feedback\./);
   });
 });
 

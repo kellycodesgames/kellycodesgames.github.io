@@ -40,7 +40,7 @@ export const games = [
   {
     id: 'study-desk',
     title: 'Study Desk',
-    description: 'Hunter-style math practice that names your mistakes. Not affiliated with the school.',
+    description: 'Hunter-style math practice problems with feedback. Not affiliated with the school.',
     href: '/games/study-desk/',
     cover: new URL('./study-desk/assets/study-desk-cover.svg', import.meta.url).href,
     skills: ['Test-style problem solving', 'Common mistakes', 'Shortcuts and estimation'],
