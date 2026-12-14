@@ -212,3 +212,11 @@ h3 { font-size: 14px; margin-top: 24px; }
   #play-area:has(#answer) { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4px 12px; }
   #answer-form { grid-column: 2; grid-row: 2 / 4; }
 }
+
+/* Snowdrift: the partner of a missed pair dims and finishes its fall before joining the pile. */
+.math-flake.missed { opacity: 0.45; filter: grayscale(0.6); cursor: default; }
+
+/* Snowdrift: a landing flake slides from where it was falling into its place in the pile. */
+.settled-flake.arriving { animation: settle-in .25s ease-out; }
+@keyframes settle-in { from { transform: translate(calc(-50% + var(--from-x, 0px)), var(--from-y, 0px)); } to { transform: translateX(-50%); } }
+.settled-flake { transition: left .45s ease-in, bottom .45s ease-in; } /* snow settles down when the layer below melts */

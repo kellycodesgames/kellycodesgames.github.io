@@ -37,7 +37,7 @@ describe('student interface', () => {
     expect($('#range').disabled).toBe(true);
     expect($('#range-help').textContent).toContain('900');
     click('#start');
-    expect(document.querySelectorAll('.math-flake')).toHaveLength(4);
+    expect(document.querySelectorAll('.math-flake')).toHaveLength(3);
     click('#exit-drift');
     $('#mode').value = 'practice';
     $('#mode').dispatchEvent(new Event('change'));
@@ -49,7 +49,7 @@ describe('student interface', () => {
     $('#mode').value = 'snowdrift';
     expect($('#mode').value).toBe('snowdrift');
     click('#start');
-    expect(document.querySelectorAll('.math-flake')).toHaveLength(4);
+    expect(document.querySelectorAll('.math-flake')).toHaveLength(3);
     click('#exit-drift');
     expect($('#start')).not.toBeNull();
     expect(cleared).toHaveBeenCalledWith(scheduled.mock.results[0].value);

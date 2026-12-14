@@ -59,20 +59,21 @@ describe('the actual snowflake pile', () => {
     const oldest = [...game.flakes].sort((a,b) => a.bornAt - b.bornAt)[0];
     const originals = [...game.flakes];
     const partners = originals.filter(f => f.pairId === oldest.pairId);
-    advanceDrift(game, oldest.bornAt + oldest.lifetimeMs);
-    expect(game.pile).toHaveLength(4);
-    expect(game.pile.filter(f => f.pairId === oldest.pairId).map(f => f.id)).toEqual(partners.map(f => f.id));
-    for (const f of game.pile) expect(f).toMatchObject(originals.find(p => p.id === f.id));
+    advanceDrift(game, oldest.bornAt + oldest.lifetimeMs + 2000); // both partners have landed by now
+    expect(game.pile.length % 2).toBe(0);
+    expect(game.pile.filter(f => f.pairId === oldest.pairId)).toHaveLength(2);
+    for (const f of game.pile.filter(p => originals.some(o => o.id === p.id))) expect(f).toMatchObject(originals.find(p => p.id === f.id));
     expect(game.drift).toBe(game.pile.length);
   });
-  it('uses a copy of a selected flake for a wrong-pair penalty', () => {
+  it('a wrong pair never copies a flake into the pile (no snow penalty)', () => {
     const game = start(); const first = game.flakes[0]; wrong(game);
-    expect(game.pile[0]).toMatchObject({ id: first.id, label: first.label, style: first.style });
-    expect(game.flakes).toHaveLength(4);
+    expect(game.pile).toHaveLength(0);
+    expect(game.wrong).toBe(1);
+    expect(game.flakes.some(f => f.id === first.id)).toBe(true);
   });
   it('caps the pile at eighteen, preserves it after loss, and prevents further play', () => {
     const game = start();
-    for (let i = 0; i < 18; i++) wrong(game);
+    advanceDrift(game, 120000); // let flakes land until the pile is full
     expect(game.status).toBe('lost');
     expect(game.pile).toHaveLength(18);
     expect(new Set(game.pile.map(f => f.settledId)).size).toBe(18);
@@ -83,25 +84,25 @@ describe('the actual snowflake pile', () => {
 });
 
 describe('clean-match clearing streaks', () => {
-  it('the fifth clean pair clears one normal flake plus four bonus flakes', () => {
+  it('the first four clean pairs melt nothing; the fifth melts a layer of snow', () => {
     const game = start({ endless: true });
-    for (let i = 0; i < 12; i++) wrong(game);
-    for (let i = 0; i < 4; i++) match(game);
-    expect(game.pile).toHaveLength(8);
+    game.pile.push(...Array.from({ length: 12 }, (_, i) => ({ ...game.flakes[0], settledId: 1000 + i }))); // 12 missed flakes of snow
+    for (let i = 0; i < 4; i++) expect(match(game).melted).toBe(0);
+    expect(game.pile).toHaveLength(12);
     const result = match(game);
-    expect(result).toMatchObject({ type: 'matched', melted: 1, bonus: 4 });
-    expect(game.pile).toHaveLength(3);
+    expect(result).toMatchObject({ type: 'matched', melted: 4, layerMelted: true }); // without a screen, a "layer" is 4 flakes
+    expect(game.pile).toHaveLength(8);
     expect(game.streak).toBe(5);
     expect(game.bestStreak).toBe(5);
-    expect(game.bonusCleared).toBe(4);
+    expect(game.cleanRun).toBe(0);
+    expect(game.meltedTotal).toBe(4);
   });
-  it('does not report clearing nonexistent snow', () => {
+  it('does not report melting nonexistent snow', () => {
     const game = start({ endless: true });
     let result;
     for (let i = 0; i < 5; i++) result = match(game);
     expect(result.melted).toBe(0);
-    expect(result.bonus).toBe(0);
-    expect(result.streakBonus).toBe(true);
+    expect(result.layerMelted).toBe(true);
     expect(game.pile).toEqual([]);
   });
   it('errors and misses reset the streak, but preserve the best streak', () => {
@@ -119,21 +120,21 @@ describe('clean-match clearing streaks', () => {
 });
 
 describe('endless progression', () => {
-  it('starts with two slow pairs using only bases zero to five', () => {
+  it('starts with three slow single flakes using only bases zero to five', () => {
     const game = start({ endless: true });
     expect(game.endless).toBe(true);
-    expect(game.flakes).toHaveLength(4);
+    expect(game.flakes).toHaveLength(3);
     expect(game.level).toBe(1);
     expect(game.maxBase).toBe(5);
     expect(game.fallMs).toBe(18000);
     expect(game.flakes.every(f => f.base <= 5 && f.lifetimeMs === 18000)).toBe(true);
   });
-  it('does not end at twelve matches and grows toward three pairs and bases thirty', () => {
+  it('does not end at twelve matches and grows toward four pairs and bases thirty', () => {
     const game = start({ endless: true });
     for (let i = 0; i < 36; i++) match(game);
     expect(game.status).toBe('playing');
     expect(game.matched).toBe(36);
-    expect(game.pairCount).toBe(3);
+    expect(game.pairCount).toBe(4);
     expect(game.maxBase).toBe(30);
     expect(game.fallMs).toBeLessThan(18000);
   });
@@ -143,18 +144,20 @@ describe('endless progression', () => {
     for (let i = 0; i < 4; i++) {
       advanceDrift(game, game.lastAt + Math.max(1, game.nextSpawnAt - game.elapsedMs));
     }
-    expect(new Set(game.flakes.map(f => f.pairId)).size).toBe(2);
-    const olderPairId = game.flakes[0].pairId;
-    const remainingId = game.flakes.find(f => f.pairId !== olderPairId).pairId;
+    const complete = () => [...new Set(game.flakes.map(f => f.pairId))].filter(id => game.flakes.filter(f => f.pairId === id).length === 2);
+    waitFor(game, () => complete().length >= 2);
+    const [remainingId, usedId] = complete();
     const original = game.flakes.filter(f => f.pairId === remainingId).map(f => ({ ...f }));
-    match(game);
+    const [a, b] = game.flakes.filter(f => f.pairId === usedId);
+    chooseFlake(game, a.id, game.lastAt);
+    chooseFlake(game, b.id, game.lastAt);
     expect(game.level).toBe(2);
     expect(game.maxBase).toBe(10);
     expect(game.fallMs).toBe(16300);
     expect(game.flakes.filter(f => f.pairId === remainingId)).toEqual(original);
-    advanceDrift(game, game.lastAt + (game.nextSpawnAt - game.elapsedMs));
-    const newest = game.flakes.find(f => f.pairId !== remainingId);
-    expect(newest.lifetimeMs).toBe(16300);
+    const oldPairs = new Set(game.flakes.map(f => f.pairId));
+    const newest = waitFor(game, () => game.flakes.find(f => !oldPairs.has(f.pairId) && f.pairId !== usedId));
+    expect(newest.lifetimeMs).toBe(16300); // a new pair's first flake uses the new speed
     expect(newest.base).toBeLessThanOrEqual(10);
   });
   it('caps pace, count, and difficulty, and bounds history in long sessions', () => {
