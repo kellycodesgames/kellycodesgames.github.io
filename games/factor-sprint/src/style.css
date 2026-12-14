@@ -159,3 +159,4 @@ input { background: white; width: 100%; min-width: 0; font-size: 18px; }
 .console-mode .game-card:has(#start-panel:not([hidden])) .card-top { display: none; }
 .console-mode #start-race { margin-top: 0; width: auto; }
 .number-panel:has(.race-callout:not([hidden])) .number-label { visibility: hidden; }
+#factor-answer { color: #203c4b; } /* typed text stays dark, even inside the oval */
