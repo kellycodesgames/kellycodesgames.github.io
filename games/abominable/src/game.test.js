@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFight, startFight, chooseWord, expireThrow, nextTurn, CHOICES, HITS_TO_DEFEAT, YETI_COUNT_TO_WIN, HEARTS } from './game.js';
+import { createFight, startFight, chooseWord, expireThrow, nextTurn, CHOICES, HITS_TO_DEFEAT, YETI_COUNT_TO_WIN, HEARTS, HIT_SPOTS } from './game.js';
 
 function start(random = () => 0.37) {
   const game = createFight({ random });
@@ -114,5 +114,36 @@ describe('Abominable: one yeti, one rule', () => {
       expect(new Set(game.choices.map(w => w.id)).size).toBe(4);
       answer(game);
     }
+  });
+
+  it('each hit lands on one of six spots, and the yeti keeps a record of where it was hit', () => {
+    expect(HIT_SPOTS).toEqual(['head', 'left-shoulder', 'right-shoulder', 'belly', 'left-side', 'right-side']);
+    const game = start();
+    const result = answer(game);
+    expect(HIT_SPOTS).toContain(result.spot);
+    expect(game.yeti.marks).toEqual([result.spot]);
+    answer(game, false); // a splat leaves no mark
+    expect(game.yeti.marks).toHaveLength(1);
+  });
+
+  it('one yeti never gets hit twice in the same spot, and the next yeti starts clean', () => {
+    for (const value of [0, 0.2, 0.5, 0.8, 0.99]) {
+      const game = start(() => value);
+      const spots = [answer(game).spot, answer(game).spot, answer(game).spot];
+      expect(new Set(spots).size).toBe(3);
+      expect(game.yeti.number).toBe(2);
+      expect(game.yeti.marks).toEqual([]);
+    }
+  });
+
+  it('the spot is picked at random, so hits land in different places', () => {
+    let seed = 7;
+    const game = start(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    const firstSpots = new Set();
+    for (let yeti = 0; yeti < 5; yeti++) {
+      firstSpots.add(answer(game).spot);
+      answer(game); if (game.status === 'playing') answer(game);
+    }
+    expect(firstSpots.size).toBeGreaterThan(1);
   });
 });

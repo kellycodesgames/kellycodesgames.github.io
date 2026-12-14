@@ -8,7 +8,7 @@ From the repository root, run `just dev` and open http://127.0.0.1:5173/games/ab
 
 - Select **Start snowball fight**.
 - Read the clue and pick the matching word from the four word snowballs. Click or tap a word, or use keys **1–4** (left to right).
-- **Right word:** your snowball hits the yeti. Three hits send it running, and the next yeti steps in. Beat five yetis (15 right answers) to win.
+- **Right word:** your snowball arcs onto the yeti at a random spot (head, a shoulder, the belly, or a side), the yeti flinches away from it, and a clump of snow stays stuck there, so you can count your hits on the yeti itself. Each yeti is hit in three different spots; three hits send it running, and the next yeti steps in clean. Beat five yetis (15 right answers) to win.
 - **Wrong word, or too slow:** the yeti's snowball splats you and you lose one of three hearts. Three splats end the round.
 - After every answer, the right word lights up with its meaning for a moment before the next clue.
 - Each clue has 8 seconds, shown by the bar at the top and the countdown beside the clue. The yeti holds a snowball and raises its throwing arm as time runs down; it stands still apart from a slow breath and its reactions. The clock waits while an answer's result is on screen.

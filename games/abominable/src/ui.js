@@ -1,10 +1,13 @@
 import { createFight, startFight, chooseWord, expireThrow, nextTurn, HEARTS, YETI_COUNT_TO_WIN } from './game.js';
-import { makeYeti, windUp, release, RESPONSE } from './motion.js';
+import { makeYeti, windUp, release, spotPoint, addSnowMark, RESPONSE } from './motion.js';
+import { arcPath } from './arc.js';
 
 // How long the result stays on screen before the next clue.
 const HIT_PAUSE = 1100;
 const RETREAT_PAUSE = 1600;
 const SPLAT_PAUSE = 2000;
+// How the yeti flinches, depending on where the snowball hit it.
+const FLINCH = { head: 'duck', belly: 'oof', 'left-shoulder': 'recoil-right', 'left-side': 'recoil-right', 'right-shoulder': 'recoil-left', 'right-side': 'recoil-left' };
 
 export function mountAbominable(root, { random = Math.random } = {}) {
   const $ = selector => root.querySelector(selector);
@@ -114,20 +117,37 @@ export function mountAbominable(root, { random = Math.random } = {}) {
     yetiNode.append(bubble);
   }
 
-  // The player's snowball flies from the chosen word to the yeti.
-  function throwAtYeti(button) {
-    if (still() || !button || !yetiNode) return;
+  // The player's snowball arcs from the chosen word to a spot on the yeti, then calls land().
+  function throwAtYeti(button, spot, land) {
+    const target = yetiNode && spotPoint(yetiNode, spot);
+    if (still() || !button || !target || !document.createElement('span').animate) return land();
     const bounds = scene.getBoundingClientRect();
     const from = button.getBoundingClientRect();
-    const to = yetiNode.getBoundingClientRect();
+    const x0 = from.left + from.width / 2 - bounds.left, y0 = from.top - bounds.top;
+    const x1 = target.x - bounds.left, y1 = target.y - bounds.top;
     const ball = document.createElement('span');
-    ball.className = 'snowball';
-    ball.style.left = `${from.left + from.width / 2 - bounds.left}px`;
-    ball.style.top = `${from.top - bounds.top}px`;
-    ball.style.setProperty('--dx', `${to.left + to.width / 2 - from.left - from.width / 2}px`);
-    ball.style.setProperty('--dy', `${to.top + to.height * 0.45 - from.top}px`);
-    ball.addEventListener('animationend', () => ball.remove(), { once: true });
+    ball.className = 'thrown-ball';
+    Object.assign(ball.style, { left: '0px', top: '0px' });
     projectiles.append(ball);
+    const frames = arcPath(x0, y0, x1, y1).map(p => ({ offset: p.t, transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${p.scale})` }));
+    ball.animate(frames, { duration: 480, easing: 'linear', fill: 'forwards' }).onfinish = () => {
+      ball.remove();
+      burst(x1, y1);
+      land();
+    };
+  }
+
+  function burst(x, y) {
+    const puff = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    puff.setAttribute('viewBox', '-40 -40 80 80');
+    puff.classList.add('hit-burst');
+    Object.assign(puff.style, { left: `${x}px`, top: `${y}px` });
+    puff.innerHTML = '<g fill="#fff" stroke="#9cc9da" stroke-width="1.5">' + [0, 52, 104, 156, 208, 260, 312].map((a, i) => {
+      const r = 22 + (i % 3) * 6, rad = a * Math.PI / 180;
+      return `<circle cx="${(Math.cos(rad) * r).toFixed(1)}" cy="${(Math.sin(rad) * r).toFixed(1)}" r="${3 + (i % 2) * 2}"/>`;
+    }).join('') + '<circle r="11"/></g>';
+    puff.addEventListener('animationend', () => puff.remove(), { once: true });
+    projectiles.append(puff);
   }
 
   // The yeti's snowball flies at the player and splats on the screen.
@@ -168,15 +188,16 @@ export function mountAbominable(root, { random = Math.random } = {}) {
     buttons[game.current.answerIndex]?.classList.add('correct');
     let wait;
     if (result.type === 'hit') {
-      throwAtYeti(button);
       feedback.textContent = `Hit! ${meaning(result.answer)}${result.defeated ? ` ${result.response}` : ''}`;
-      if (result.defeated) {
-        yetiNode?.classList.add('retreating');
-        wait = RETREAT_PAUSE;
-      } else {
-        react(result.reaction, result.response);
-        wait = HIT_PAUSE;
-      }
+      const node = yetiNode;
+      throwAtYeti(button, result.spot, () => {
+        if (!node?.isConnected) return;
+        addSnowMark(node, result.spot);
+        if (!result.defeated) react(FLINCH[result.spot], result.response);
+        else if (still()) node.classList.add('retreating');
+        else { react(FLINCH[result.spot], result.response); window.setTimeout(() => node.classList.add('retreating'), 300); }
+      });
+      wait = result.defeated ? RETREAT_PAUSE : HIT_PAUSE;
     } else {
       button?.classList.add('incorrect');
       splatPlayer();

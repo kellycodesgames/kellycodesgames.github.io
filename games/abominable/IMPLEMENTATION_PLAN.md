@@ -21,6 +21,8 @@ Playtest feedback said the first build was confusing. The answer could be on a y
 - [x] One progress display (Yeti n of 5 with three hit dots), hearts, and a timer bar. Removed blocking, the second yeti, and words on snowballs.
 - [x] Word choices are clickable as soon as the clue appears (the old flying word snowballs ignored clicks until they landed).
 - [x] The yeti stands on the snow (no hovering idle bob) and holds a snowball in its throwing hand.
+- [x] Hits land on one of six random spots (never the same spot twice on one yeti), with a burst, a flinch away from the hit, and a clump of snow that stays on the yeti until it runs off.
+- [x] The player's snowball follows a smooth throwing arc (a parabola) to its spot, which is chosen before the throw; `src/arc.test.js` checks it never turns sharply.
 
 ## Review and follow-up
 

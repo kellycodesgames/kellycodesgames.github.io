@@ -8,12 +8,16 @@ export const YETI_COUNT_TO_WIN = 5;
 export const HEARTS = 3;
 export const HITS_TO_WIN = HITS_TO_DEFEAT * YETI_COUNT_TO_WIN;
 
-const HIT_REACTIONS = [
-  { action: 'stagger', response: 'The yeti wobbles!' },
-  { action: 'blink', response: 'The yeti blinks in surprise!' },
-  { action: 'shake', response: 'The yeti shakes off the snow!' },
-  { action: 'hop', response: 'The yeti hops backward!' },
-];
+// Where a hit can land on the yeti. Each yeti is hit in three different spots.
+export const HIT_SPOTS = ['head', 'left-shoulder', 'right-shoulder', 'belly', 'left-side', 'right-side'];
+const SPOT_RESPONSES = {
+  head: 'Bonk! Right on the head!',
+  'left-shoulder': 'Smack on the shoulder!',
+  'right-shoulder': 'Smack on the shoulder!',
+  belly: 'Oof! Right in the belly!',
+  'left-side': 'Thwump! Right in the side!',
+  'right-side': 'Thwump! Right in the side!',
+};
 const SPLAT_REACTIONS = [
   { action: 'gloat', response: 'The yeti giggles.' },
   { action: 'jump', response: 'The yeti jumps for joy.' },
@@ -57,6 +61,7 @@ function newYeti(game, number) {
   game.yeti = {
     number,
     hits: 0,
+    marks: [],
     pose: randomIndex(game.random, 4),
     behavior: YETI_BEHAVIORS[randomIndex(game.random, YETI_BEHAVIORS.length)],
   };
@@ -114,15 +119,17 @@ export function chooseWord(game, index) {
   if (defeated) game.defeated++;
   const won = game.defeated === YETI_COUNT_TO_WIN;
   if (won) game.status = 'won';
-  const reaction = HIT_REACTIONS[randomIndex(game.random, HIT_REACTIONS.length)];
+  const open = HIT_SPOTS.filter(spot => !game.yeti.marks.includes(spot));
+  const spot = open[randomIndex(game.random, open.length)];
+  game.yeti.marks.push(spot);
   return {
     type: 'hit',
     answer: game.current.word,
     yetiNumber: game.yeti.number,
     yetiHits: game.yeti.hits,
+    spot,
     defeated,
     won,
-    reaction: defeated ? 'retreat' : reaction.action,
-    response: defeated ? 'Three hits! The yeti runs off!' : reaction.response,
+    response: defeated ? 'Three hits! The yeti runs off!' : SPOT_RESPONSES[spot],
   };
 }

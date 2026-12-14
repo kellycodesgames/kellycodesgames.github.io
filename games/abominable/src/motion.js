@@ -67,3 +67,37 @@ export function release(wrapper, ms = 260) {
   requestAnimationFrame(step);
   return hand;
 }
+
+// Where each hit spot sits on the yeti drawing (in the drawing's own coordinates).
+const SPOT_POINTS = {
+  head: [12, -108],
+  'left-shoulder': [-86, -30],
+  'right-shoulder': [86, -30],
+  belly: [4, 45],
+  'left-side': [-58, 78],
+  'right-side': [58, 78],
+};
+const CLUMP = '<path d="M-17 -3Q-19 -15 -7 -14Q-2 -22 7 -15Q18 -16 16 -4Q22 5 12 9Q9 18 -1 13Q-11 18 -13 9Q-22 6 -17 -3Z" fill="#fff" stroke="#9cc9da" stroke-width="2.5"/><circle cx="-5" cy="-6" r="3" fill="#e9f6fb"/><circle cx="-24" cy="-12" r="2.5" fill="#fff" stroke="#9cc9da" stroke-width="1.5"/><circle cx="22" cy="12" r="2" fill="#fff" stroke="#9cc9da" stroke-width="1.5"/>';
+
+// The screen position of a hit spot, for aiming the player's snowball.
+export function spotPoint(wrapper, spot) {
+  const svg = wrapper.querySelector('.yeti-art');
+  const [x, y] = SPOT_POINTS[spot] ?? [0, 0];
+  const matrix = svg?.getScreenCTM?.();
+  return matrix ? new DOMPoint(x, y).matrixTransform(matrix) : null;
+}
+
+// A clump of snow stuck to the yeti's fur where a hit landed. It stays until the yeti runs off.
+export function addSnowMark(wrapper, spot) {
+  const svg = wrapper.querySelector('.yeti-art');
+  if (!svg || !SPOT_POINTS[spot]) return null;
+  const [x, y] = SPOT_POINTS[spot];
+  const turn = Object.keys(SPOT_POINTS).indexOf(spot) * 57;
+  const mark = document.createElementNS(svg.namespaceURI, 'g');
+  mark.setAttribute('class', 'snow-mark');
+  mark.dataset.spot = spot;
+  mark.setAttribute('transform', `translate(${x} ${y}) rotate(${turn})`);
+  mark.innerHTML = CLUMP;
+  svg.append(mark);
+  return mark;
+}

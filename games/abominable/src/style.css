@@ -212,3 +212,17 @@ h2 { font-size: clamp(23px, 3vw, 30px); }
   animation: yeti-breathe 3.4s ease-in-out infinite; transform-origin: 50% 100%;
 }
 @keyframes yeti-breathe { 50% { transform: scale(1.012, 1.022); } }
+/* Hits: the player's snowball, the burst where it lands, the snow left on the fur, and the flinch. */
+.thrown-ball { position: absolute; width: 24px; height: 24px; border: 2px solid #8fbccd; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 45%, #d6eef7); box-shadow: 0 2px 5px #2c596d44; }
+.hit-burst { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; animation: hit-burst .5s ease-out forwards; overflow: visible; }
+@keyframes hit-burst { from { opacity: 1; transform: scale(.35); } 60% { opacity: .9; } to { opacity: 0; transform: scale(1.35); } }
+.snow-mark { animation: mark-stick .25s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes mark-stick { from { opacity: 0; scale: 1.5; } }
+.yeti-slot.reaction-recoil-right { animation: recoil-right .45s ease-out; }
+.yeti-slot.reaction-recoil-left { animation: recoil-left .45s ease-out; }
+.yeti-slot.reaction-duck { animation: duck .45s ease-out; }
+.yeti-slot.reaction-oof { animation: oof .45s ease-out; }
+@keyframes recoil-right { 30% { transform: rotate(7deg); } 65% { transform: rotate(-2deg); } }
+@keyframes recoil-left { 30% { transform: rotate(-7deg); } 65% { transform: rotate(2deg); } }
+@keyframes duck { 30% { transform: scaleY(.88); } 65% { transform: scaleY(1.02); } }
+@keyframes oof { 30% { transform: scale(1.04, .9); } 65% { transform: scale(.99, 1.02); } }

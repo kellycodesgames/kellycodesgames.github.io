@@ -131,4 +131,32 @@ describe('Abominable interface: one yeti, one rule', () => {
     reveal();
     expect(held().classList.contains('thrown')).toBe(false);
   });
+
+  it('each hit leaves a clump of snow on the yeti where it landed; the clumps stay until that yeti runs off', () => {
+    start();
+    const marks = () => [...document.querySelectorAll('.yeti-slot:not(.retreating) .snow-mark')].map(m => m.dataset.spot);
+    expect(marks()).toEqual([]);
+    right().click();
+    expect(marks()).toEqual(ui.game.yeti.marks);
+    expect(marks()).toHaveLength(1);
+    reveal();
+    expect(marks()).toHaveLength(1); // still there at the next clue
+    wrong().click(); // a splat adds no snow to the yeti
+    reveal();
+    expect(marks()).toHaveLength(1);
+    right().click(); reveal();
+    expect(marks()).toHaveLength(2);
+    right().click(); // third hit: it runs off
+    reveal();
+    expect(ui.game.yeti.number).toBe(2);
+    expect(marks()).toEqual([]); // the new yeti arrives clean
+  });
+
+  it('the yeti flinches according to where it was hit', () => {
+    start();
+    right().click();
+    const spot = ui.game.yeti.marks[0];
+    const expected = { head: 'duck', belly: 'oof', 'left-shoulder': 'recoil-right', 'left-side': 'recoil-right', 'right-shoulder': 'recoil-left', 'right-side': 'recoil-left' }[spot];
+    expect(document.querySelector('.yeti-slot').classList.contains(`reaction-${expected}`)).toBe(true);
+  });
 });
