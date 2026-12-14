@@ -11,6 +11,17 @@
 - [x] Use responsive white/ice-blue arena artwork, a bottom definition bar, and original shaggy humanoid yeti sprites.
 - [x] Add varied Yeti idle behaviors and miss/hit reactions. Respect reduced motion, provide focusable labeled controls and live feedback, and cover game rules and UI with automated tests.
 
+## Redesign: one yeti, one rule
+
+Playtest feedback said the first build was confusing. The answer could be on a yeti (hit it) or on an incoming snowball (block it), a wrong pick cost nothing in one case and a hit in the other, blocks did not count toward winning, and the screen showed five counters.
+
+- [x] One yeti at a time; each clue has four word choices directly under it, numbered 1–4 left to right.
+- [x] Right word hits the yeti (three hits per yeti, five yetis to win). Wrong word or timeout: the yeti's snowball splats the player (three hearts).
+- [x] After every answer, show the right word with its meaning before the next clue.
+- [x] One progress display (Yeti n of 5 with three hit dots), hearts, and a timer bar. Removed blocking, the second yeti, and words on snowballs.
+- [x] Word choices are clickable as soon as the clue appears (the old flying word snowballs ignored clicks until they landed).
+- [x] The yeti stands on the snow (no hovering idle bob) and holds a snowball in its throwing hand.
+
 ## Review and follow-up
 
 - [ ] Gather playtest feedback on target layout, word-label legibility, snowball threat clarity, Yeti reactions, and definition difficulty before further tuning.

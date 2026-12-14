@@ -1,112 +1,134 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import page from '../index.html?raw';
 import { mountAbominable } from './ui.js';
 
-let root;
-beforeEach(() => {
-  document.body.innerHTML = `<main id="app">
-    <section id="intro"><button id="start-fight" type="button">Start</button></section>
-    <section id="fight" hidden>
-      <strong id="yeti-hit-count">0 / 15</strong><progress id="yeti-hit-progress" max="15" value="0"></progress>
-      <strong id="vanquished-count">0 / 5</strong><strong id="intercept-count">0</strong>
-      <strong id="player-hit-count">0 / 3</strong><strong id="victory-intercept-count">0</strong>
-      <p id="fight-feedback" role="status"></p>
-      <div id="fight-scene" tabindex="0"><div id="scene-targets"></div><div id="yeti-targets"></div><div id="projectiles"></div><p class="definition-bar"></p><p id="definition"></p></div>
-      <div id="victory-panel" hidden><button id="play-again" type="button">Again</button></div>
-      <div id="game-over-panel" hidden><button id="try-again" type="button">Again</button></div>
-    </section>
-  </main>`;
-  root = document.querySelector('#app');
-});
-
+const $ = selector => document.querySelector(selector);
+const choices = () => [...document.querySelectorAll('#choices [data-choice]')];
+let ui;
 function start(random = () => 0.37) {
-  const ui = mountAbominable(root, { random });
-  root.querySelector('#start-fight').click();
+  ui = mountAbominable(document.body, { random });
+  $('#start-fight').click();
   return ui;
 }
+const right = () => choices()[ui.game.current.answerIndex];
+const wrong = () => choices()[(ui.game.current.answerIndex + 1) % 4];
+const reveal = () => vi.advanceTimersByTime(2500); // longer than any pause before the next clue
 
-function correctButton() {
-  const scene = root.querySelector('#fight-scene');
-  return scene.querySelector(`[data-target="${scene.dataset.correctTarget}"]`);
-}
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('matchMedia', () => ({ matches: true })); // motion off keeps the checks simple
+  document.body.innerHTML = new DOMParser().parseFromString(page, 'text/html').body.innerHTML;
+});
+afterEach(() => {
+  ui?.dispose();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-describe('Abominable interface', () => {
-  it('shows two Yeti words and two incoming-snowball words with a definition', () => {
+describe('Abominable interface: one yeti, one rule', () => {
+  it('shows one yeti, the clue, and four word choices numbered 1–4 from left to right', () => {
     start();
-    expect(root.querySelector('#intro').hidden).toBe(true);
-    expect(root.querySelector('#fight').hidden).toBe(false);
-    expect(root.querySelector('#definition').textContent.length).toBeGreaterThan(8);
-    expect(root.querySelectorAll('[data-kind="yeti"]')).toHaveLength(2);
-    expect(root.querySelectorAll('[data-kind="snowball"]')).toHaveLength(2);
+    expect($('#intro').hidden).toBe(true);
+    expect($('#fight').hidden).toBe(false);
+    expect(document.querySelectorAll('.yeti-slot')).toHaveLength(1);
+    expect($('#definition').textContent).toBe(ui.game.current.definition);
+    expect(choices().map(b => b.dataset.key)).toEqual(['1', '2', '3', '4']);
+    expect(choices().map(b => b.querySelector('.choice-word').textContent)).toEqual(ui.game.choices.map(w => w.word));
+    expect($('#yeti-number').textContent).toBe('1');
+    expect(document.querySelectorAll('#yeti-dots i.landed')).toHaveLength(0);
+    expect(document.querySelectorAll('#hearts .heart.full')).toHaveLength(3);
+    expect($('#throw-clock').textContent).toBe('8s');
   });
 
-  it('updates Yeti-hit score and definition after a correct Yeti target', () => {
-    start(() => 0.25);
-    const previousDefinition = root.querySelector('#definition').textContent;
-    correctButton().click();
-    expect(root.querySelector('#yeti-hit-count').textContent).toBe('1 / 15');
-    expect(root.querySelector('#intercept-count').textContent).toBe('0');
-    expect(root.querySelector('#definition').textContent).not.toBe(previousDefinition);
-    expect(root.querySelector('#fight-feedback').textContent).toMatch(/hit|surprise|wobbles|hops/i);
+  it('does not show the old counters or the words on snowballs', () => {
+    start();
+    for (const id of ['#yeti-hit-count', '#vanquished-count', '#intercept-count', '#player-hit-count']) expect($(id)).toBeNull();
+    expect(document.querySelector('[data-kind="snowball"]')).toBeNull();
   });
 
-  it('shows a playful Yeti reaction after missing a Yeti answer without a player hit', () => {
-    start(() => 0.25);
-    const scene = root.querySelector('#fight-scene');
-    const correct = scene.querySelector(`[data-target="${scene.dataset.correctTarget}"]`);
-    const yetiId = correct.dataset.target;
-    const wrong = scene.querySelector(`[data-target]:not([data-target="${scene.dataset.correctTarget}"])`);
-    wrong.click();
-    const yeti = scene.querySelector(`[data-yeti-id="${yetiId}"]`);
-    expect(yeti.classList.contains('reaction-taunt')).toBe(true);
-    expect(yeti.querySelector('.speech-bubble').textContent).toMatch(/giggles/i);
-    expect(root.querySelector('#player-hit-count').textContent).toBe('0 / 3');
+  it('a right word hits the yeti, shows its meaning, then deals the next clue', () => {
+    start();
+    const word = ui.game.current.word;
+    right().click();
+    expect(document.querySelectorAll('#yeti-dots i.landed')).toHaveLength(1);
+    expect($('#fight-feedback').textContent).toContain('Hit!');
+    expect($('#fight-feedback').textContent).toContain(`${word.word} means`);
+    expect(right().classList.contains('correct')).toBe(true);
+    expect(choices().every(b => b.disabled)).toBe(true);
+    reveal();
+    expect($('#definition').textContent).not.toBe(word.definition);
+    expect(choices().every(b => !b.disabled)).toBe(true);
   });
 
-  it('intercepts a correct incoming snowball without damaging its Yeti', () => {
-    const ui = start(() => 0.99);
-    const previousDefinition = root.querySelector('#definition').textContent;
-    correctButton().click();
-    expect(root.querySelector('#yeti-hit-count').textContent).toBe('0 / 15');
-    expect(root.querySelector('#intercept-count').textContent).toBe('1');
-    expect(root.querySelector('#definition').textContent).not.toBe(previousDefinition);
-    expect(ui.game.yetis.every(yeti => yeti.hits === 0)).toBe(true);
+  it('a wrong word costs a heart and lights up the right word with its meaning before moving on', () => {
+    start();
+    const word = ui.game.current.word;
+    const picked = wrong();
+    picked.click();
+    expect(document.querySelectorAll('#hearts .heart.full')).toHaveLength(2);
+    expect(picked.classList.contains('incorrect')).toBe(true);
+    expect(right().classList.contains('correct')).toBe(true);
+    expect($('#fight-feedback').textContent).toContain('Splat!');
+    expect($('#fight-feedback').textContent).toContain(`${word.word} means`);
+    expect($('#definition').textContent).toBe(word.definition); // still showing this clue
+    reveal();
+    expect($('#definition').textContent).not.toBe(word.definition);
   });
 
-  it('counts a missed incoming answer as a hit against the player', () => {
-    const ui = start(() => 0.99);
-    const scene = root.querySelector('#fight-scene');
-    const previousDefinition = root.querySelector('#definition').textContent;
-    const wrong = scene.querySelector(`[data-target]:not([data-target="${scene.dataset.correctTarget}"])`);
-    wrong.click();
-    expect(root.querySelector('#definition').textContent).not.toBe(previousDefinition);
-    expect(root.querySelector('#player-hit-count').textContent).toBe('1 / 3');
-    expect(root.querySelector('#yeti-hit-count').textContent).toBe('0 / 15');
-    expect(ui.game.playerHits).toBe(1);
-    expect(root.querySelector('#fight-feedback').textContent).toContain('Bonk');
+  it('the third hit sends the yeti off and the next one steps in', () => {
+    start();
+    for (let i = 0; i < 3; i++) { right().click(); reveal(); }
+    expect($('#yeti-number').textContent).toBe('2');
+    expect(document.querySelectorAll('#yeti-dots i.landed')).toHaveLength(0);
+    expect(document.querySelectorAll('.yeti-slot')).toHaveLength(1);
   });
 
-  it('ends on the third incoming hit and lets the player restart', () => {
-    const ui = start(() => 0.99);
-    for (let hit = 0; hit < 3; hit++) {
-      const scene = root.querySelector('#fight-scene');
-      scene.querySelector(`[data-target]:not([data-target="${scene.dataset.correctTarget}"])`).click();
-    }
-    expect(ui.game.status).toBe('lost');
-    expect(root.querySelector('#game-over-panel').hidden).toBe(false);
-    expect(root.querySelector('#victory-panel').hidden).toBe(true);
-    root.querySelector('#try-again').click();
+  it('wins after five yetis and can play again', () => {
+    start();
+    for (let i = 0; i < 15; i++) { right().click(); reveal(); }
+    expect(ui.game.status).toBe('won');
+    expect($('#victory-panel').hidden).toBe(false);
+    $('#play-again').click();
     expect(ui.game.status).toBe('ready');
-    expect(root.querySelector('#intro').hidden).toBe(false);
-    expect(root.querySelector('#fight').hidden).toBe(true);
+    expect($('#intro').hidden).toBe(false);
   });
 
-  it('supports keyboard shortcuts for visible Yeti and snowball targets', () => {
-    start(() => 0.99);
-    const scene = root.querySelector('#fight-scene');
-    const correct = correctButton();
-    expect(correct.dataset.kind).toBe('snowball');
-    scene.dispatchEvent(new KeyboardEvent('keydown', { key: correct.dataset.key, bubbles: true }));
-    expect(root.querySelector('#intercept-count').textContent).toBe('1');
+  it('ends after three splats and can try again', () => {
+    start();
+    for (let i = 0; i < 3; i++) { wrong().click(); reveal(); }
+    expect(ui.game.status).toBe('lost');
+    expect($('#game-over-panel').hidden).toBe(false);
+    expect($('#victory-panel').hidden).toBe(true);
+    $('#try-again').click();
+    expect($('#intro').hidden).toBe(false);
+    expect($('#fight').hidden).toBe(true);
+  });
+
+  it('keys 1–4 choose the words from left to right', () => {
+    start();
+    const key = String(ui.game.current.answerIndex + 1);
+    $('#fight-scene').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    expect(ui.game.yeti.hits).toBe(1);
+  });
+
+  it('word choices can be clicked the moment a clue appears', () => {
+    start();
+    right().click(); // no waiting for anything to fly in first
+    expect(ui.game.hits).toBe(1);
+  });
+
+  it('the yeti holds a snowball in its throwing hand, throws it on a splat, and has a new one for the next clue', () => {
+    start();
+    const held = () => document.querySelector('.yeti-slot .pitch .held-ball');
+    expect(held()).not.toBeNull();
+    expect(held().classList.contains('thrown')).toBe(false);
+    right().click(); // a right answer: the yeti keeps its snowball
+    expect(held().classList.contains('thrown')).toBe(false);
+    reveal();
+    wrong().click(); // a splat: the snowball leaves the hand
+    expect(held().classList.contains('thrown')).toBe(true);
+    reveal();
+    expect(held().classList.contains('thrown')).toBe(false);
   });
 });

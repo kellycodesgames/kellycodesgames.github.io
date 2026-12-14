@@ -1,108 +1,118 @@
 import { describe, expect, it } from 'vitest';
-import { createFight, startFight, chooseTarget, HITS_TO_DEFEAT, HITS_TO_WIN, PLAYER_HITS_TO_LOSE } from './game.js';
+import { createFight, startFight, chooseWord, expireThrow, nextTurn, CHOICES, HITS_TO_DEFEAT, YETI_COUNT_TO_WIN, HEARTS } from './game.js';
 
 function start(random = () => 0.37) {
   const game = createFight({ random });
   startFight(game);
   return game;
 }
-
-function hitCorrectTarget(game) {
-  const target = game.targets.find(item => item.id === game.current.correctTargetId);
-  return chooseTarget(game, target.id);
+const rightIndex = game => game.current.answerIndex;
+const wrongIndex = game => (game.current.answerIndex + 1) % CHOICES;
+function answer(game, right = true) {
+  const result = chooseWord(game, right ? rightIndex(game) : wrongIndex(game));
+  if (game.status === 'playing') nextTurn(game);
+  return result;
 }
 
-describe('Abominable vocabulary snowball rules', () => {
-  it('shows two Yeti words and two incoming snowball words with one correct answer', () => {
+describe('Abominable: one yeti, one rule', () => {
+  it('fights one yeti at a time, with a clue and four different word choices', () => {
     const game = start();
     expect(game.status).toBe('playing');
-    expect(game.yetis.filter(yeti => !yeti.defeated)).toHaveLength(2);
-    expect(game.targets.filter(target => target.kind === 'yeti')).toHaveLength(2);
-    expect(game.targets.filter(target => target.kind === 'snowball')).toHaveLength(2);
-    expect(new Set(game.targets.map(target => target.id)).size).toBe(4);
-    expect(game.targets.filter(target => target.word.id === game.current.word.id)).toHaveLength(1);
+    expect(game.yeti.number).toBe(1);
+    expect(game.yeti.hits).toBe(0);
+    expect(game.hearts).toBe(HEARTS);
+    expect(game.choices).toHaveLength(4);
+    expect(new Set(game.choices.map(word => word.id)).size).toBe(4);
+    expect(game.choices[game.current.answerIndex]).toBe(game.current.word);
     expect(game.current.definition).toBe(game.current.word.definition);
   });
 
-  it('randomly places the answer on either Yeti or either incoming snowball', () => {
-    const placements = [0, 0.25, 0.5, 0.75].map(value => {
-      const game = start(() => value);
-      return game.targets.find(target => target.id === game.current.correctTargetId);
-    });
-    expect(placements.map(target => target.kind)).toEqual(['yeti', 'yeti', 'snowball', 'snowball']);
-    expect(new Set(placements.map(target => target.id)).size).toBe(4);
+  it('places the answer at any of the four spots', () => {
+    const spots = [0, 0.3, 0.6, 0.9].map(value => start(() => value).current.answerIndex);
+    expect(new Set(spots).size).toBe(4);
   });
 
-  it('a wrong answer when the word is on a Yeti triggers a varied reaction but no player hit', () => {
-    const game = start(() => 0.25);
-    const definition = game.current.definition;
-    const wrong = game.targets.find(target => target.id !== game.current.correctTargetId);
-    const result = chooseTarget(game, wrong.id);
-    expect(result.type).toBe('miss');
-    expect(result.response).toBeTruthy();
-    expect(result.yetiId).toBe(game.current.yetiId);
-    expect(game.hits).toBe(0);
-    expect(game.playerHits).toBe(0);
-    expect(game.misses).toBe(1);
-    expect(game.current.definition).toBe(definition);
-  });
-
-  it('intercepts a correctly identified snowball without damaging its thrower', () => {
-    const game = start(() => 0.99);
-    const thrower = game.current.yetiId;
-    const result = hitCorrectTarget(game);
-    expect(result.type).toBe('intercepted');
-    expect(game.intercepted).toBe(1);
-    expect(game.accurateAnswers).toBe(1);
-    expect(game.hits).toBe(0);
-    expect(game.yetis.find(yeti => yeti.id === thrower).hits).toBe(0);
+  it('a right word hits the yeti; the next clue comes only after nextTurn', () => {
+    const game = start();
+    const word = game.current.word;
+    const result = chooseWord(game, rightIndex(game));
+    expect(result).toMatchObject({ type: 'hit', answer: word, yetiHits: 1, defeated: false, won: false });
+    expect(game.yeti.hits).toBe(1);
+    expect(game.hits).toBe(1);
+    expect(game.hearts).toBe(HEARTS);
+    expect(chooseWord(game, 0).type).toBe('ignored'); // one answer per clue
+    nextTurn(game);
+    expect(game.current.word.id).not.toBe(word.id);
     expect(game.turn).toBe(2);
   });
 
-  it('ends the round after three incoming snowballs hit the player', () => {
-    const game = start(() => 0.99);
-    for (let hit = 1; hit <= PLAYER_HITS_TO_LOSE; hit++) {
-      const previousWord = game.current.word;
-      const wrong = game.targets.find(target => target.id !== game.current.correctTargetId);
-      const result = chooseTarget(game, wrong.id);
-      expect(result.type).toBe('player-hit');
-      expect(result.answer).toBe(previousWord);
-      expect(result.playerHits).toBe(hit);
-      expect(result.gameOver).toBe(hit === PLAYER_HITS_TO_LOSE);
-      if (hit < PLAYER_HITS_TO_LOSE) expect(game.current.word.id).not.toBe(previousWord.id);
-    }
-    expect(game.status).toBe('lost');
-    expect(game.current).toBeNull();
-    expect(game.targets).toHaveLength(0);
-    expect(chooseTarget(game, 'yeti-1').type).toBe('ignored');
+  it('a wrong word splats the player and names the right word', () => {
+    const game = start();
+    const word = game.current.word;
+    const chosen = game.choices[wrongIndex(game)];
+    const result = chooseWord(game, wrongIndex(game));
+    expect(result).toMatchObject({ type: 'splat', answer: word, chosen, hearts: HEARTS - 1, gameOver: false, timedOut: false });
+    expect(game.hearts).toBe(HEARTS - 1);
+    expect(game.yeti.hits).toBe(0);
+    expect(game.splats).toBe(1);
   });
 
-  it('keeps three direct hits as the Yeti defeat rule and brings in a replacement', () => {
-    const game = start(() => 0);
+  it('running out of time splats the player the same way', () => {
+    const game = start();
+    const word = game.current.word;
+    const result = expireThrow(game);
+    expect(result).toMatchObject({ type: 'splat', answer: word, chosen: null, hearts: HEARTS - 1, timedOut: true });
+    expect(expireThrow(game).type).toBe('ignored'); // already answered
+  });
+
+  it('three hits send a yeti off and bring in the next one', () => {
+    const game = start();
     let result;
-    for (let hit = 0; hit < HITS_TO_DEFEAT; hit++) result = hitCorrectTarget(game);
-    expect(game.hits).toBe(3);
-    expect(result.defeated).toBe(true);
-    expect(game.yetis.find(yeti => yeti.id === result.yetiId).defeated).toBe(true);
-    expect(game.yetis.filter(yeti => !yeti.defeated)).toHaveLength(2);
-    expect(game.yetis).toHaveLength(3);
+    for (let i = 0; i < HITS_TO_DEFEAT; i++) result = answer(game);
+    expect(result).toMatchObject({ type: 'hit', yetiHits: 3, defeated: true, yetiNumber: 1, won: false });
+    expect(game.yeti.number).toBe(2);
+    expect(game.yeti.hits).toBe(0);
+    expect(game.defeated).toBe(1);
   });
 
-  it('wins after defeating all five Yetis, independently of snowballs intercepted', () => {
-    const game = start(() => 0);
-    for (let hit = 0; hit < HITS_TO_WIN; hit++) hitCorrectTarget(game);
+  it('wins after five yetis (15 right answers), even with a splat along the way', () => {
+    const game = start();
+    answer(game, false);
+    let result;
+    for (let i = 0; i < HITS_TO_DEFEAT * YETI_COUNT_TO_WIN; i++) result = answer(game);
+    expect(result.won).toBe(true);
     expect(game.status).toBe('won');
+    expect(game.defeated).toBe(5);
     expect(game.hits).toBe(15);
-    expect(game.accurateAnswers).toBe(15);
-    expect(game.yetis).toHaveLength(5);
-    expect(game.yetis.every(yeti => yeti.defeated)).toBe(true);
-    expect(chooseTarget(game, game.targets[0]?.id).type).toBe('ignored');
+    expect(chooseWord(game, 0).type).toBe('ignored');
   });
 
-  it('ignores unknown targets and actions before the round starts', () => {
+  it('loses after three splats', () => {
+    const game = start();
+    let result;
+    for (let i = 0; i < HEARTS; i++) result = answer(game, false);
+    expect(result.gameOver).toBe(true);
+    expect(game.status).toBe('lost');
+    expect(game.hearts).toBe(0);
+    expect(chooseWord(game, 0).type).toBe('ignored');
+    expect(expireThrow(game).type).toBe('ignored');
+  });
+
+  it('ignores choices before the round starts and out-of-range spots', () => {
     const game = createFight();
-    expect(chooseTarget(game, 'unknown').type).toBe('ignored');
+    expect(chooseWord(game, 0).type).toBe('ignored');
     startFight(game);
-    expect(chooseTarget(game, 'unknown').type).toBe('ignored');
+    expect(chooseWord(game, 7).type).toBe('ignored');
+    expect(chooseWord(game, -1).type).toBe('ignored');
+  });
+
+  it('does not repeat a word within a clue set, and reshuffles when the deck runs low', () => {
+    const words = Array.from({ length: 6 }, (_, i) => ({ id: `w${i}`, word: `w${i}`, definition: `d${i}` }));
+    const game = createFight({ words, random: () => 0.5 });
+    startFight(game);
+    for (let i = 0; i < 10; i++) {
+      expect(new Set(game.choices.map(w => w.id)).size).toBe(4);
+      answer(game);
+    }
   });
 });

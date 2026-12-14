@@ -19,8 +19,8 @@
         <div class="intro-copy">
           <p class="eyebrow">THE CLEARING IS CRAWLING WITH YETIS</p>
           <h2 id="intro-title">A snowball fight with a wordy twist.</h2>
-          <p>Match the clue to a word on a yeti or snowball. Hit each yeti three times to send all five packing.</p>
-          <p class="small">You have 8 seconds after each throw. If the answer is on a snowball, block it before time runs out. A wrong answer or timeout then costs one hit. Three hits end the round.</p>
+          <p>A yeti is winding up to throw. Read the clue and pick the matching word: your snowball hits the yeti. Three hits send it running. Beat five yetis to win.</p>
+          <p class="small">You have 8 seconds for each clue. Pick a wrong word, or run out of time, and the yeti’s snowball splats you. Three splats end the round. Keys 1–4 pick the words.</p>
           <button id="start-fight" class="primary" type="button">Start snowball fight <span aria-hidden="true">→</span></button>
         </div>
         <img class="intro-art" src="./assets/abominable-cover.svg" alt="Two shaggy upright yetis peek over a snowy fort in a bright winter clearing." />
@@ -28,42 +28,34 @@
 
       <section id="fight" class="fight" aria-label="Vocabulary snowball fight" hidden>
         <div class="fight-hud" aria-label="Fight progress">
-          <div><span class="hud-label">Yeti hits</span><strong id="yeti-hit-count">0 / 15</strong></div>
-          <progress id="yeti-hit-progress" max="15" value="0" aria-label="Hits landed on yetis"></progress>
-          <div><span class="hud-label">Yetis sent packing</span><strong id="vanquished-count">0 / 5</strong></div>
-        </div>
-        <div class="fight-stats" aria-label="Snowball status">
-          <span>Snowballs blocked <strong id="intercept-count">0</strong></span>
-          <span>Hits taken <strong id="player-hit-count">0 / 3</strong></span>
-        </div>
-        <div class="throw-bar">
-          <span class="instructions">Match the clue · Tap or use keys 1–4</span>
-          <strong id="throw-clock" role="timer">Ready</strong>
+          <span class="yeti-progress">Yeti <strong id="yeti-number">1</strong> of 5 <span id="yeti-dots" class="hit-marks" aria-hidden="true"><i></i><i></i><i></i></span></span>
+          <span id="hearts" class="hearts" aria-label="3 of 3 hearts left"><i class="heart full"></i><i class="heart full"></i><i class="heart full"></i></span>
           <button id="pause-fight" type="button">Pause</button>
         </div>
-        <p id="fight-feedback" class="fight-feedback" role="status" aria-live="polite" aria-atomic="true">Find the matching word and take your first shot.</p>
-        <div id="fight-scene" class="fight-scene" role="group" aria-label="Snowy clearing with two yetis and clickable word targets" tabindex="0">
+        <div class="throw-timer" aria-hidden="true"><span id="throw-timer-fill"></span></div>
+        <p id="fight-feedback" class="fight-feedback" role="status" aria-live="polite" aria-atomic="true">Pick the word that matches the clue.</p>
+        <div id="fight-scene" class="fight-scene" role="group" aria-label="Snowy clearing with a yeti, your clue, and four word snowballs" tabindex="0">
           <div class="snowfall" aria-hidden="true"></div>
-          <div id="scene-targets" class="scene-targets"></div>
-          <div id="yeti-targets" class="yeti-targets"></div>
+          <div id="yeti-stage" class="yeti-stage"></div>
           <div id="projectiles" class="projectiles" aria-hidden="true"></div>
           <div class="snow-wall" aria-hidden="true"><span></span></div>
-          <section class="definition-bar" aria-labelledby="definition-label">
-            <p id="definition-label" class="definition-label">YOUR WORD CLUE</p>
-            <p id="definition" class="definition">The definition will appear here.</p>
+          <section class="answer-panel" aria-labelledby="definition-label">
+            <div class="clue-row"><p id="definition-label" class="definition-label">CLUE</p><strong id="throw-clock" role="timer">8s</strong></div>
+            <p id="definition" class="definition">The clue will appear here.</p>
+            <div id="choices" class="choices" aria-label="Word choices: keys 1 to 4"></div>
           </section>
         </div>
         <div id="victory-panel" class="victory-panel" hidden>
           <p class="eyebrow">THE CLEARING IS YOURS</p>
           <h2>That was snow much fun.</h2>
           <p>You sent all five yetis running—and sharpened your vocabulary along the way.</p>
-          <p>Snowballs blocked: <strong id="victory-intercept-count">0</strong></p>
+          <p>Words matched: <strong id="victory-hit-count">15</strong> · Splats taken: <strong id="victory-splat-count">0</strong></p>
           <button id="play-again" class="primary" type="button">Play again <span aria-hidden="true">↻</span></button>
         </div>
         <div id="game-over-panel" class="victory-panel loss-panel" hidden>
           <p class="eyebrow">SNOWBALLS GOT THROUGH</p>
           <h2>The yetis win this round.</h2>
-          <p>Three incoming snowballs hit you. Take a breath, then try another round.</p>
+          <p>Three snowballs splatted you. Take a breath, then try another round.</p>
           <button id="try-again" class="primary" type="button">Try again <span aria-hidden="true">↻</span></button>
         </div>
       </section>

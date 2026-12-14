@@ -1,18 +1,18 @@
 # Abominable!
 
-A vocabulary snowball-fight prototype in the Snowday Arcade. Choose the word that matches the definition in the packed-snow wall. Each turn has two Yeti word targets and two incoming snowballs; the answer is randomly placed on any one of the four.
+A vocabulary snowball-fight prototype in the Snowday Arcade. One yeti, one rule: a yeti winds up to throw while you read a clue and pick the matching word from four choices.
 
 ## Play
 
 From the repository root, run `just dev` and open http://127.0.0.1:5173/games/abominable/.
 
 - Select **Start snowball fight**.
-- Match the definition in the bottom snow-wall panel to a word on a Yeti or its incoming snowball.
-- Click or tap a word, or use keys **1–4**. Correct Yeti hits count toward that Yeti’s three-hit retreat; another Yeti takes its place.
-- A correct snowball answer intercepts it but does not damage its thrower. Interceptions are tracked separately.
-- Defeat all five Yetis (15 direct hits) to win. If the answer is on an incoming snowball and you choose incorrectly, it hits you; three hits end the round.
-- The eight-second timer starts once the incoming words are readable. If time runs out, the matching snowball hits you; if the answer was on a yeti, both balls miss and the next clue appears. Pause freezes the throw and timer; leaving the tab pauses automatically. Yetis vary their idle movements and dodge, tease, stumble, blink, shake, and hop in response to play. No sound or student data is saved.
-- Use **Play again** after a win. The game honors reduced-motion preferences.
+- Read the clue and pick the matching word from the four word snowballs. Click or tap a word, or use keys **1–4** (left to right).
+- **Right word:** your snowball hits the yeti. Three hits send it running, and the next yeti steps in. Beat five yetis (15 right answers) to win.
+- **Wrong word, or too slow:** the yeti's snowball splats you and you lose one of three hearts. Three splats end the round.
+- After every answer, the right word lights up with its meaning for a moment before the next clue.
+- Each clue has 8 seconds, shown by the bar at the top and the countdown beside the clue. The yeti holds a snowball and raises its throwing arm as time runs down; it stands still apart from a slow breath and its reactions. The clock waits while an answer's result is on screen.
+- Pause freezes the clock and the choices; leaving the tab pauses automatically. The game honors reduced-motion preferences. No sound or student data is saved.
 
 ## Vocabulary
 
