@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   isPrime, divisors, listWords, explainNumber, divisibleMessage,
   SECTIONS, TIER_LABELS, LEVEL_LABELS, PRIME_TRAILS, RUN_ROWS, makeCourse, passedTrail,
-  DIVISORS, DIVISOR_TIER, DIVISOR_MAX, divisorSection, getChallenge, nextRun,
+  DIVISORS, DIVISOR_TIER, DIVISOR_MAX, divisorMax, divisorBands, DIFFICULTY_RAMP, divisorSection, getChallenge, nextRun,
   createProgress, isUnlocked, recordResult,
 } from './rules.js';
 import { seeded } from './check-helpers.js';
@@ -118,10 +118,13 @@ describe('divisibility', () => {
     assert.deepEqual(DIVISOR_TIER, { 2: 'green', 5: 'green', 10: 'green', 3: 'blue', 9: 'blue', 4: 'blue', 6: 'black', 8: 'black', 7: 'double', 11: 'double' });
     assert.deepEqual(DIVISOR_MAX, { green: 100, blue: 150, black: 200, double: 150 });
   });
+  it('each divisor reaches at least 35 times itself, so later gates have room for harder numbers', () => {
+    assert.deepEqual(Object.fromEntries(DIVISORS.map(d => [d, divisorMax(d)])), { 2: 100, 5: 175, 10: 350, 3: 150, 9: 315, 4: 150, 6: 210, 8: 280, 7: 245, 11: 385 });
+  });
   for (const d of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
     it(`÷${d}: 200 courses with exactly one multiple of ${d} per row, all within the level's range`, () => {
       const random = seeded(d);
-      const max = DIVISOR_MAX[DIVISOR_TIER[d]];
+      const max = divisorMax(d);
       for (let k = 0; k < 200; k++) {
         const course = makeCourse(null, random, `div-${d}`);
         assert.equal(course.length, RUN_ROWS);
@@ -132,6 +135,62 @@ describe('divisibility', () => {
           assert.ok(row.numbers.every(n => n >= 10 && n <= max), `÷${d} range ${row.numbers}`);
           assert.equal(row.section.key, DIVISOR_TIER[d]);
         }
+      }
+    });
+  }
+  it('sorts the multiples of 3 into easy, medium and hard', () => {
+    const { easy, medium, hard } = divisorBands(3);
+    for (const n of [12, 21, 30, 33, 60, 66, 90, 99, 120, 150]) assert.ok(easy.includes(n), `${n} is easy`);
+    for (const n of [39, 45, 51, 54, 57]) assert.ok(medium.includes(n), `${n} is medium`);
+    for (const n of [87, 111, 132, 147]) assert.ok(hard.includes(n), `${n} is hard`);
+    assert.ok(!medium.includes(60) && !hard.includes(90) && !hard.includes(120), 'round multiples stay easy');
+  });
+  for (const d of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+    it(`÷${d}: every multiple from 10 to ${'the top'} is in exactly one band, and each band has enough numbers`, () => {
+      const { easy, medium, hard } = divisorBands(d);
+      const all = [...easy, ...medium, ...hard].sort((a, b) => a - b);
+      const multiples = Array.from({ length: divisorMax(d) }, (_, i) => i + 1).filter(n => n >= 10 && n % d === 0);
+      assert.deepEqual(all, multiples);
+      assert.ok(easy.every(n => n <= 10 * d || n % (10 * d) === 0 || (n < 100 && n % 11 === 0)), `÷${d} easy: times table, round, or double-digit`);
+      assert.ok(medium.every(n => n > 10 * d && n <= 25 * d), `÷${d} medium: up to 25 × ${d}`);
+      assert.ok(hard.every(n => n > 25 * d), `÷${d} hard: above 25 × ${d}`);
+      for (const band of [easy, medium, hard]) assert.ok(band.length >= 5, `÷${d} band sizes ${easy.length}/${medium.length}/${hard.length}`);
+    });
+  }
+  it('ramps up through the run: 1–5 easy; 6–10 40/60/0; 11–15 20/50/30; 16–20 15/40/45', () => {
+    assert.deepEqual(DIFFICULTY_RAMP, [
+      { rows: [1, 5], easy: 1, medium: 0, hard: 0 },
+      { rows: [6, 10], easy: 0.4, medium: 0.6, hard: 0 },
+      { rows: [11, 15], easy: 0.2, medium: 0.5, hard: 0.3 },
+      { rows: [16, 20], easy: 0.15, medium: 0.4, hard: 0.45 },
+    ]);
+  });
+  for (const d of [3, 7, 9, 2, 11]) {
+    it(`÷${d}: over 800 courses, each stretch of gates follows the ramp`, () => {
+      const bands = divisorBands(d), random = seeded(100 + d);
+      const bandOf = n => bands.easy.includes(n) ? 'easy' : bands.medium.includes(n) ? 'medium' : 'hard';
+      const counts = DIFFICULTY_RAMP.map(() => ({ easy: 0, medium: 0, hard: 0, total: 0 }));
+      for (let k = 0; k < 800; k++) {
+        makeCourse(null, random, `div-${d}`).forEach((row, i) => {
+          const stage = DIFFICULTY_RAMP.findIndex(s => i + 1 >= s.rows[0] && i + 1 <= s.rows[1]);
+          counts[stage][bandOf(row.numbers[row.answerLane])]++;
+          counts[stage].total++;
+        });
+      }
+      DIFFICULTY_RAMP.forEach((stage, s) => {
+        for (const band of ['easy', 'medium', 'hard']) {
+          const share = counts[s][band] / counts[s].total;
+          assert.ok(Math.abs(share - stage[band]) <= 0.04, `÷${d} gates ${stage.rows.join('–')}: ${band} ${(share * 100).toFixed(1)}% (want ${stage[band] * 100}%)`);
+        }
+      });
+    });
+  }
+  for (const d of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+    it(`÷${d}: never repeats a correct number within one run (500 runs)`, () => {
+      const random = seeded(300 + d);
+      for (let k = 0; k < 500; k++) {
+        const answers = makeCourse(null, random, `div-${d}`).map(row => row.numbers[row.answerLane]);
+        assert.equal(new Set(answers).size, answers.length, `÷${d} repeated: ${answers}`);
       }
     });
   }

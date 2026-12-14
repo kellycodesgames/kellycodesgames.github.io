@@ -85,14 +85,46 @@ const TIPS = {
   11: 'Add and subtract the digits in turn (first − second + third). If you get 0 or a multiple of 11, it is divisible by 11.',
 };
 
+/** The highest number a ÷d run can show: the level's top, or 35 × d if that is higher. */
+export function divisorMax(d) {
+  const tier = DIVISOR_TIER[d];
+  if (!tier) throw new RangeError(`Unsupported divisor: ${d}`);
+  return Math.max(DIVISOR_MAX[tier], 35 * d);
+}
+
+/**
+ * Multiples of d (10 and up) sorted by how hard they are to spot.
+ * Easy: the times table (up to 10 × d), round multiples (60, 90, 120 for ÷3) and double digits (33, 66, 99).
+ * Medium: up to 25 × d (45, 51, 54, 72 for ÷3). Hard: everything larger (87, 111, 147 for ÷3).
+ */
+export function divisorBands(d) {
+  const multiples = range(10, divisorMax(d)).filter(n => n % d === 0);
+  const isEasy = n => n <= 10 * d || n % (10 * d) === 0 || (n < 100 && n % 11 === 0);
+  return {
+    easy: multiples.filter(isEasy),
+    medium: multiples.filter(n => !isEasy(n) && n <= 25 * d),
+    hard: multiples.filter(n => !isEasy(n) && n > 25 * d),
+  };
+}
+
+/** How a 20-gate divisibility run gets harder: the chance of each band, by gate number. */
+export const DIFFICULTY_RAMP = [
+  { rows: [1, 5], easy: 1, medium: 0, hard: 0 },
+  { rows: [6, 10], easy: 0.4, medium: 0.6, hard: 0 },
+  { rows: [11, 15], easy: 0.2, medium: 0.5, hard: 0.3 },
+  { rows: [16, 20], easy: 0.15, medium: 0.4, hard: 0.45 },
+];
+
 export function divisorSection(d) {
   const tier = DIVISOR_TIER[d];
   if (!tier) throw new RangeError(`Unsupported divisor: ${d}`);
-  const numbers = range(10, DIVISOR_MAX[tier]);
+  const numbers = range(10, divisorMax(d));
+  const bands = divisorBands(d);
   return {
     key: tier, label: TIER_LABELS[tier], short: TIER_SIGN[tier], secPerRow: TIER_SPEED[tier],
     answers: numbers.filter(n => n % d === 0),
     decoys: numbers.filter(n => n % d !== 0 && LOOKS_RIGHT[d](n)),
+    bands,
   };
 }
 
@@ -144,9 +176,9 @@ function shuffle(list, random) {
   return list;
 }
 
-function makeRow(section, used, random) {
-  const fresh = section.answers.filter(n => !used.has(n));
-  const answer = pickFrom(fresh.length ? fresh : section.answers, random);
+function makeRow(section, used, random, pool = section.answers) {
+  const fresh = pool.filter(n => !used.has(n));
+  const answer = pickFrom(fresh.length ? fresh : pool, random);
   used.add(answer);
   // The two wrong answers come from the five look-alikes closest to the right one.
   const near = section.decoys.filter(d => d !== answer).sort((a, b) => Math.abs(a - answer) - Math.abs(b - answer) || a - b).slice(0, 5);
@@ -165,7 +197,15 @@ export function makeCourse(level = 'full', random = Math.random, challengeKey = 
   const used = new Set();
   if (challenge.kind === 'divisible') {
     const section = divisorSection(challenge.divisor);
-    return Array.from({ length: RUN_ROWS }, () => makeRow(section, used, random));
+    return Array.from({ length: RUN_ROWS }, (_, i) => {
+      const stage = DIFFICULTY_RAMP.find(s => i + 1 >= s.rows[0] && i + 1 <= s.rows[1]) ?? DIFFICULTY_RAMP.at(-1);
+      const roll = random();
+      const band = roll < stage.easy ? 'easy' : roll < stage.easy + stage.medium ? 'medium' : 'hard';
+      // If that band has run out, borrow an unused number from the nearest band instead of repeating one.
+      const order = { easy: ['easy', 'medium', 'hard'], medium: ['medium', 'hard', 'easy'], hard: ['hard', 'medium', 'easy'] }[band];
+      const pool = order.map(b => section.bands[b]).find(list => list.some(n => !used.has(n))) ?? section.bands[band];
+      return makeRow(section, used, random, pool);
+    });
   }
   if (level === 'full') return SECTIONS.flatMap(section => Array.from({ length: section.fullRows }, () => makeRow(section, used, random)));
   const section = SECTIONS.find(s => s.key === level);

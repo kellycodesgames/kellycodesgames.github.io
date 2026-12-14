@@ -27,10 +27,25 @@ Levels use US ski-sign names. One ladder covers the whole game: **Easiest** and 
 
 | Level | Divisors | Numbers | Seconds per row |
 | --- | --- | --- | --- |
-| Easiest | ÷2, ÷5, ÷10 | 10 to 100 | 4.0 |
-| More difficult | ÷3, ÷9, ÷4 | 10 to 150 | 3.6 |
-| Black diamond | ÷6, ÷8 | 10 to 200 | 3.2 |
-| Double black diamond | ÷7, ÷11 | 10 to 150 | 3.2 |
+| Easiest | ÷2, ÷5, ÷10 | 10 to 100 (÷5 to 175, ÷10 to 350) | 4.0 |
+| More difficult | ÷3, ÷9, ÷4 | 10 to 150 (÷9 to 315) | 3.6 |
+| Black diamond | ÷6, ÷8 | 10 to 210 (÷8 to 280) | 3.2 |
+| Double black diamond | ÷7, ÷11 | 10 to 245 (÷11 to 385) | 3.2 |
+
+Each divisibility run gets harder as it goes. Multiples are sorted into three bands (examples for ÷3):
+
+- **Easy:** the times table up to 10 × the divisor (12, 21, 30), round multiples of 10 × the divisor (60, 90, 120), and double digits (33, 66, 99).
+- **Medium:** up to 25 × the divisor (45, 51, 54, 72).
+- **Hard:** larger numbers (87, 111, 132, 147).
+
+| Gates | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| 1–5 | 100% | – | – |
+| 6–10 | 40% | 60% | – |
+| 11–15 | 20% | 50% | 30% |
+| 16–20 | 15% | 40% | 45% |
+
+A run never repeats a correct number; if a band runs out, that gate borrows from the nearest band.
 
 Wrong answers are chosen to look right (for ÷4, even numbers that are not multiples of 4; for ÷9, multiples of 3; for ÷8, multiples of 4; for ÷6, numbers divisible by 2 or 3 but not both), and the two wrong answers in each row are picked from the five look-alikes closest to the right one, so 51 tends to sit next to 53 and 34 next to 36. A wrong flag in a divisibility run also shows that divisor's rule as a tip.
 
