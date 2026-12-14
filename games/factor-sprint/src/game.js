@@ -133,3 +133,39 @@ export function tick(race, elapsedMs) {
   }
   return race.status !== 'racing';
 }
+
+// ---------- Following the race while typing ----------
+const METERS_PER_LAP = 1000;
+export const LEAD_SWITCH_METERS = 3; // the lead only changes hands once the other skater is this far ahead
+
+/** Who is ahead right now, and by how many meters. Gaps under 2 m count as even. */
+export function standing(race) {
+  const meters = Math.round((race.playerProgress - race.opponentProgress) * METERS_PER_LAP);
+  const gap = Math.abs(meters);
+  if (gap < 2) return { leader: 'even', gap, label: 'Neck and neck' };
+  return meters > 0 ? { leader: 'you', gap, label: `YOU +${gap} m` } : { leader: 'cpu', gap, label: `CPU +${gap} m` };
+}
+
+export function createMoments() {
+  return { leader: 'even', lap: 1 };
+}
+
+/** Big race moments since the last call: lead changes and your laps. */
+export function nextMoments(memory, race) {
+  if (race.status !== 'racing') return [];
+  const moments = [];
+  const meters = (race.playerProgress - race.opponentProgress) * METERS_PER_LAP;
+  if (memory.leader !== 'you' && meters >= LEAD_SWITCH_METERS) {
+    memory.leader = 'you';
+    moments.push('You took the lead!');
+  } else if (memory.leader !== 'cpu' && meters <= -LEAD_SWITCH_METERS) {
+    if (memory.leader === 'you') moments.push('The CPU passed you!');
+    memory.leader = 'cpu';
+  }
+  const lap = Math.min(RACE_LAPS, Math.floor(race.playerProgress) + 1);
+  if (lap > memory.lap) {
+    memory.lap = lap;
+    moments.push(lap === RACE_LAPS ? 'Final lap!' : `Lap ${lap} of ${RACE_LAPS}`);
+  }
+  return moments;
+}

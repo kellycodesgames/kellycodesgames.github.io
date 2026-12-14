@@ -108,3 +108,54 @@ input { background: white; width: 100%; min-width: 0; font-size: 18px; }
   .feedback { min-height: 38px; }
   .track svg { max-height: calc(100dvh - 142px); }
 }
+
+/* Following the race while typing: lead glow, gap label and race moments (all sizes). */
+.race-gap { grid-column: 1; font-size: 12px; font-weight: bold; letter-spacing: .4px; color: #5f7480; }
+[data-leader="you"] .race-gap { color: #c9512b; }
+[data-leader="cpu"] .race-gap { color: #2f6fc4; }
+#factor-answer { transition: box-shadow .3s, border-color .3s; }
+[data-leader="you"] #factor-answer { border-color: #e8734a; box-shadow: 0 0 0 3px #e8734a59, 0 0 16px #e8734a80; }
+[data-leader="cpu"] #factor-answer { border-color: #3d7fd6; box-shadow: 0 0 0 3px #3d7fd659, 0 0 16px #3d7fd680; }
+/* The glow is the focus marker while someone leads, so the orange focus ring does not hide a blue glow. */
+[data-leader="you"] #factor-answer:focus-visible, [data-leader="cpu"] #factor-answer:focus-visible { outline: none; }
+/* Race moments: over the "YOUR NUMBER" label in the card; above the number in the oval. */
+.number-panel { position: relative; }
+.race-callout { position: absolute; z-index: 5; left: 6px; top: 2px; padding: 1px 10px; line-height: 1.35; border-radius: 999px; background: #203c4b; color: #fff; font-weight: bold; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 10px #0003; pointer-events: none; }
+[data-leader="you"] .race-callout { background: #d9602f; }
+[data-leader="cpu"] .race-callout { background: #2f6fc4; }
+.race-callout.pop { animation: callout-pop 2s ease-out both; }
+@keyframes callout-pop { 0% { opacity: 0; translate: 0 6px; scale: .9; } 10%, 80% { opacity: 1; translate: 0 0; scale: 1; } 100% { opacity: 0; } }
+.console-mode .infield-console .race-callout { left: 50%; top: auto; bottom: calc(100% + 6px); transform: translateX(-50%); font-size: 16px; padding: 6px 14px; }
+.infield-console { display: none; }
+
+/* Wide screens: the number and answer box sit inside the oval; the rest of the card is a strip under the track. */
+.console-mode.game-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
+.console-mode .track-panel { position: relative; }
+.console-mode .track svg { max-height: calc(100dvh - 300px); margin: auto; }
+.console-mode .infield-console { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 40px; }
+.console-mode:has(#start-panel:not([hidden])) .infield-console { display: none; }
+.console-mode:has(#start-panel[hidden]) .infield-text { display: none; }
+.console-mode .infield-console .number-panel { background: transparent; padding: 0; color: #dbe8f2; column-gap: 14px; grid-template-columns: auto auto; }
+.console-mode .infield-console #target-number { color: #fff; font-size: clamp(30px, 4.4vh, 44px); }
+.console-mode .infield-console .number-label { display: none; }
+.console-mode .infield-console .factor-count { font-size: 13px; }
+.console-mode .infield-console .race-gap { grid-column: 2; font-size: 14px; color: #dbe8f2; }
+.console-mode[data-leader="you"] .infield-console .race-gap { color: #ffa47f; }
+.console-mode[data-leader="cpu"] .infield-console .race-gap { color: #8fbcff; }
+.console-mode .infield-console .answer-form { width: min(100%, 320px); color: #dbe8f2; }
+.console-mode .infield-console .answer-form label, .console-mode .infield-console .answer-actions p { display: none; }
+.console-mode .infield-console .answer-actions { justify-content: center; margin-top: 2px; }
+.console-mode .infield-console .text-button { color: #dbe8f2; min-height: 28px; padding-block: 2px; font-size: 12px; }
+.console-mode .infield-console .text-button:hover { background: transparent; color: #fff; }
+.console-mode .infield-console button, .console-mode .infield-console input { min-height: 40px; }
+.console-mode .game-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) auto auto; align-items: center; gap: 10px 16px; padding: 12px 18px; }
+.console-mode .game-card > .card-top { grid-column: 4; grid-row: 1; }
+.console-mode .game-card > .card-top .eyebrow { display: none; }
+.console-mode .game-card > #race-actions { grid-column: 5; grid-row: 1; }
+.console-mode .game-card > :is(.found-panel, .feedback, .boost-panel, #race-again) { grid-row: 1; }
+.console-mode .game-card:has(#start-panel[hidden]) .instruction, .console-mode .game-card h2 { display: none; }
+.console-mode .game-card .feedback { min-height: 0; }
+.console-mode .game-card:has(#start-panel:not([hidden])) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.console-mode .game-card:has(#start-panel:not([hidden])) .card-top { display: none; }
+.console-mode #start-race { margin-top: 0; width: auto; }
+.number-panel:has(.race-callout:not([hidden])) .number-label { visibility: hidden; }

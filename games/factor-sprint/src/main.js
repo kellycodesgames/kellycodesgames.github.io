@@ -1,4 +1,4 @@
-import { createRace, RACE_LAPS, startRace, submitFactor, tick } from './game.js';
+import { createRace, RACE_LAPS, startRace, submitFactor, tick, standing, createMoments, nextMoments } from './game.js';
 
 import { mountOval } from './oval.js';
 
@@ -15,6 +15,9 @@ const elements = {
   newNumber: byId('new-number'), found: byId('found-factors'), feedback: byId('feedback'),
   boostTitle: byId('boost-title'), boostCopy: byId('boost-copy'), boostMeter: byId('boost-meter'),
   raceAgain: byId('race-again'),
+  layout: document.querySelector('.game-layout'), trackPanel: document.querySelector('.track-panel'), card: document.querySelector('.game-card'),
+  console: byId('infield-console'), numberPanel: document.querySelector('.number-panel'),
+  gap: byId('race-gap'), callout: byId('race-callout'),
 };
 
 let race = createRace();
@@ -22,6 +25,37 @@ let lastFrame = null;
 let animationFrame = 0;
 
 let paused = false;
+let moments = createMoments();
+let calloutTimer = 0;
+
+// On wide screens the number and answer box sit inside the oval, so the race circles around where you type.
+const wide = matchMedia('(min-width: 921px) and (min-height: 641px)');
+function placeConsole() {
+  const inside = wide.matches;
+  elements.layout.classList.toggle('console-mode', inside);
+  if (inside && elements.numberPanel.parentElement !== elements.console) {
+    elements.console.append(elements.numberPanel, elements.form);
+  } else if (!inside && elements.numberPanel.parentElement === elements.console) {
+    elements.card.querySelector('.instruction').after(elements.numberPanel, elements.form);
+  }
+  if (!inside) return;
+  const infield = elements.trackPanel.querySelector('#infield').getBoundingClientRect();
+  const panel = elements.trackPanel.getBoundingClientRect();
+  Object.assign(elements.console.style, {
+    left: `${infield.left - panel.left}px`, top: `${infield.top - panel.top}px`,
+    width: `${infield.width}px`, height: `${infield.height}px`,
+  });
+}
+
+function showMoment(text) {
+  elements.callout.textContent = text;
+  elements.callout.hidden = false;
+  elements.callout.classList.remove('pop');
+  void elements.callout.offsetWidth;
+  elements.callout.classList.add('pop');
+  clearTimeout(calloutTimer);
+  calloutTimer = setTimeout(() => { elements.callout.hidden = true; }, 2000);
+}
 
 function setControls(enabled) {
   elements.input.disabled = !enabled;
@@ -61,8 +95,15 @@ function renderRace() {
   elements.raceClock.textContent = formatClock(race.elapsedMs);
   drawOval(race);
   if (race.status === 'racing') {
-    const lead = Math.round((race.playerProgress - race.opponentProgress) * 1000);
-    elements.raceStatus.textContent = !lead ? 'NECK AND NECK' : `${lead > 0 ? 'YOU' : 'CPU'} +${Math.abs(lead)} m`;
+    const now = standing(race);
+    elements.raceStatus.textContent = now.leader === 'even' ? 'NECK AND NECK' : now.label;
+    elements.gap.textContent = now.label;
+    elements.layout.dataset.leader = now.leader; // the answer box glows in the leader's color
+    const latest = nextMoments(moments, race).at(-1);
+    if (latest) showMoment(latest);
+  } else {
+    delete elements.layout.dataset.leader;
+    elements.gap.textContent = '';
   }
   if (race.boostRemainingMs > 0) {
     elements.boostTitle.textContent = `${race.boostMultiplier.toFixed(2)}× SPEED BURST`;
@@ -182,6 +223,9 @@ document.addEventListener('visibilitychange', () => {
 function restart() {
   cancelAnimationFrame(animationFrame);
   race = createRace();
+  moments = createMoments();
+  clearTimeout(calloutTimer);
+  elements.callout.hidden = true;
   lastFrame = null;
   elements.raceStatus.textContent = 'READY';
   elements.raceStatus.classList.remove('winner');
@@ -193,5 +237,8 @@ function restart() {
 elements.raceAgain.addEventListener('click', restart);
 elements.restart.addEventListener('click', restart);
 
+wide.addEventListener?.('change', placeConsole);
+addEventListener('resize', placeConsole);
+placeConsole();
 renderChallenge();
 renderRace();
