@@ -25,6 +25,12 @@ describe('game catalog', () => {
       expect(existsSync(new URL(game.cover))).toBe(true);
     }
   });
+  it('lists every mini-game before the Study Desk practice tiles', () => {
+    const isDesk = game => game.id.endsWith('-desk');
+    const firstDesk = games.findIndex(isDesk);
+    expect(firstDesk).toBeGreaterThan(0);
+    expect(games.slice(firstDesk).every(isDesk)).toBe(true);
+  });
   it('keeps all readiness statuses instead of filtering entries', () => {
     const all = [fixture('first', 'Unfinished'), fixture('second', 'Broken prototype'), fixture('third', 'Ready for testing')];
     expect(validateCatalog(all)).toEqual(all);

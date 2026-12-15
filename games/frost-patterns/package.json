@@ -1,0 +1,10 @@
+{
+  "name": "@kelly-games/frost-patterns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --test src/*.check.js",
+    "browser-check": "NODE_PATH=\"$(npm root -g)\" node --test checks/browser.check.mjs"
+  }
+}

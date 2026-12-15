@@ -1,5 +1,7 @@
 // Include every game workspace, even broken or unfinished experiments.
 // Adding a game means adding its card here; a test checks workspace coverage.
+// Cards appear on the landing page in this order: mini-games first, then the Study Desk
+// practice tiles (ids ending in -desk) last. Add new mini-games above the Study Desk entries.
 export const games = [
   {
     id: 'snowday-math',
@@ -36,6 +38,15 @@ export const games = [
     cover: new URL('./prime-slalom/assets/prime-slalom-cover.svg', import.meta.url).href,
     skills: ['Prime numbers', 'Divisibility rules', 'Race + practice modes'],
     status: 'Playable prototype · work in progress',
+  },
+  {
+    id: 'frost-patterns',
+    title: 'Frost Patterns',
+    description: 'Make your own number pattern in ice, then predict the next terms and jump ahead to the 50th.',
+    href: '/games/frost-patterns/',
+    cover: new URL('./frost-patterns/assets/frost-patterns-cover.svg', import.meta.url).href,
+    skills: ['Sequences and nth-term rules', 'Repeating patterns', 'Square numbers'],
+    status: 'Prototype · work in progress',
   },
   {
     id: 'study-desk',
