@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="name">
+<title id="name">A snowy bakery storefront at dusk, with trays of gingerbread people, snowflake cookies and peppermint crinkles in the window</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#3d4f72"/><stop offset="1" stop-color="#9db7cf"/></linearGradient>
+ <linearGradient id="glow" x2="0" y2="1"><stop stop-color="#ffe3a6"/><stop offset="1" stop-color="#f6b86a"/></linearGradient>
+ <g id="ginger"><circle cy="-11" r="7" fill="#b8733c"/><path d="M-10-5h20l-3 8 7 6-3.5 3.5-6.5-5v10h-3.5l-3-6-3 6H-11V7l-6.5 5L-21 8.5l7-6z" fill="#b8733c"/><circle cx="-2.4" cy="-12" r="1.2" fill="#fff"/><circle cx="2.4" cy="-12" r="1.2" fill="#fff"/><path d="M-1.5 0h3M-1.5 4h3" stroke="#fff" stroke-width="1.4"/></g>
+ <g id="flake"><circle r="12" fill="#e8f3f8" stroke="#8fb9cc" stroke-width="1.5"/><path d="M0-8.5V8.5M-7.3-4.2L7.3 4.2M-7.3 4.2L7.3-4.2" stroke="#6fa6bf" stroke-width="2" stroke-linecap="round"/></g>
+ <g id="mint"><circle r="12" fill="#fff" stroke="#d9a5ab" stroke-width="1.5"/><path d="M0 0L0-12A12 12 0 0 1 10.4-6zM0 0L10.4 6A12 12 0 0 1 0 12zM0 0L-10.4 6A12 12 0 0 1-10.4-6z" fill="#c8323f"/></g>
+</defs>
+<rect width="760" height="420" fill="url(#sky)"/>
+<g fill="#fff" opacity=".85"><circle cx="60" cy="40" r="3"/><circle cx="150" cy="90" r="2"/><circle cx="260" cy="30" r="2.5"/><circle cx="560" cy="60" r="3"/><circle cx="690" cy="34" r="2"/><circle cx="720" cy="120" r="2.5"/><circle cx="40" cy="160" r="2"/><circle cx="610" cy="140" r="2"/></g>
+<!-- building -->
+<rect x="90" y="96" width="580" height="290" fill="#8f2230"/>
+<path d="M70 104h620l-14-34H84z" fill="#f4f1ec"/>
+<path d="M84 70q30-18 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 52 0" fill="#fff"/>
+<!-- awning -->
+<g transform="translate(110 112)"><rect width="540" height="44" fill="#fff"/><g fill="#b8323f"><rect width="45" height="44"/><rect x="90" width="45" height="44"/><rect x="180" width="45" height="44"/><rect x="270" width="45" height="44"/><rect x="360" width="45" height="44"/><rect x="450" width="45" height="44"/></g><path d="M0 44q22 16 45 0t45 0 45 0 45 0 45 0 45 0 45 0 45 0 45 0 45 0 45 0 45 0" fill="#fff"/></g>
+<text x="380" y="92" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#8f2230">COZY BAKESHOP</text>
+<!-- window -->
+<rect x="130" y="180" width="330" height="150" rx="8" fill="url(#glow)" stroke="#f4f1ec" stroke-width="8"/>
+<rect x="150" y="262" width="290" height="10" rx="3" fill="#c49a6c"/>
+<use href="#ginger" x="180" y="244"/><use href="#ginger" x="222" y="244"/><use href="#ginger" x="264" y="244"/>
+<use href="#flake" x="318" y="246"/><use href="#flake" x="350" y="246"/><use href="#mint" x="384" y="246"/><use href="#mint" x="414" y="246"/>
+<rect x="150" y="312" width="290" height="10" rx="3" fill="#c49a6c"/>
+<use href="#mint" x="182" y="298"/><use href="#flake" x="214" y="298"/><use href="#ginger" x="250" y="294"/><use href="#mint" x="290" y="298"/><use href="#flake" x="322" y="298"/><use href="#ginger" x="358" y="294"/><use href="#mint" x="398" y="298"/>
+<g transform="translate(330 196)"><rect width="110" height="34" rx="5" fill="#fff" stroke="#b8323f" stroke-width="2" stroke-dasharray="6 4"/><text x="55" y="23" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#b8323f">25% OFF</text></g>
+<!-- door -->
+<rect x="500" y="190" width="120" height="196" rx="6" fill="#5b2a2f" stroke="#f4f1ec" stroke-width="8"/>
+<rect x="520" y="210" width="80" height="80" rx="4" fill="url(#glow)"/>
+<circle cx="604" cy="300" r="5" fill="#f1c45a"/>
+<path d="M530 236h60M560 214v70" stroke="#3c8a5c" stroke-width="3"/>
+<circle cx="560" cy="250" r="24" fill="none" stroke="#3c8a5c" stroke-width="8"/><circle cx="560" cy="226" r="5" fill="#c8323f"/>
+<!-- order ticket -->
+<g transform="translate(628 226) rotate(6) scale(.74)"><rect width="92" height="120" rx="4" fill="#fff"/><text x="12" y="24" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#b8323f">ORDER</text><text x="12" y="52" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#3b2a24">(−3) × 12</text><text x="12" y="80" font-family="system-ui, sans-serif" font-size="14" fill="#3b2a24">GCF 24, 36</text><text x="12" y="104" font-family="system-ui, sans-serif" font-size="14" fill="#3b2a24">+ 6.25% tax</text></g>
+<!-- snow -->
+<path d="M0 386q120-22 240-6t260 0 260 4V420H0z" fill="#fff"/>
+<path d="M130 332q160-14 330 0v8H130z" fill="#fff"/>
+</svg>

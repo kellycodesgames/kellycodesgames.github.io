@@ -55,6 +55,15 @@ export const games = [
     skills: ['Test-style problem solving', 'Fill-in answers', 'Common mistakes'],
     status: 'Playable prototype · work in progress',
   },
+  {
+    id: 'cozy-bakeshop',
+    title: 'Cozy Bakeshop',
+    description: 'Run a winter bakery shift: orders and cancellations, the register, and packing holiday cookies.',
+    href: '/games/cozy-bakeshop/',
+    cover: new URL('./cozy-bakeshop/assets/cozy-bakeshop-cover.svg', import.meta.url).href,
+    skills: ['Multiplying signed numbers', 'Percents: tax, tips and discounts', 'LCM and GCF', 'Shift, practice + rush modes'],
+    status: 'Playable prototype · work in progress',
+  },
 ];
 
 export function validateCatalog(entries) {

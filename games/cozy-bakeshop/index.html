@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#5b2a2f" />
+    <meta name="description" content="Cozy Bakeshop: a winter bakery shift with signed-number orders, percents at the register, and LCM and GCF at the packing table." />
+    <title>Cozy Bakeshop · Snowday Arcade</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header class="title-row">
+        <div>
+          <h1>Cozy Bakeshop <span aria-hidden="true">🧁</span></h1>
+          <p class="intro">A winter shift of holiday cookies: orders and cancellations, the register, and the packing table.</p>
+        </div>
+        <a href="/" class="arcade-link">← All games</a>
+      </header>
+
+      <section id="intro" class="panel intro-panel" aria-labelledby="intro-title">
+        <h2 id="intro-title">Today’s shift</h2>
+        <ol class="path intro-path">
+          <li class="stop"><span class="stop-icon" aria-hidden="true">🥣</span><b>Morning Orders</b><small>signed numbers</small></li>
+          <li class="stop"><span class="stop-icon" aria-hidden="true">🧾</span><b>Register</b><small>percents</small></li>
+          <li class="stop"><span class="stop-icon" aria-hidden="true">🎁</span><b>Packing</b><small>LCM &amp; GCF</small></li>
+        </ol>
+        <p>Six tickets at each station, getting harder as the day goes on. Answer right the first time to earn a tip for the bakery.</p>
+        <p class="time-note">⏱ About 5 minutes per station, so about 15 minutes for the whole shift. You can go back to this menu at any time.</p>
+        <div class="mode-buttons">
+          <button id="start-shift" class="primary" type="button">Start the shift</button>
+          <button id="start-rush" class="secondary" type="button">❄ Holiday Rush <small>advanced: mixed tickets, against the clock</small></button>
+        </div>
+        <p class="practice-label">Or practice one station:</p>
+        <div class="practice-buttons">
+          <button type="button" class="secondary" data-practice="orders">🥣 Morning Orders</button>
+          <button type="button" class="secondary" data-practice="register">🧾 Register</button>
+          <button type="button" class="secondary" data-practice="packing">🎁 Packing</button>
+        </div>
+      </section>
+
+      <section id="play" class="play" hidden aria-label="Bakery ticket">
+        <div class="hud">
+          <button id="menu-button" class="menu-button" type="button">← Menu</button>
+          <ol id="station-path" class="path mini-path" aria-label="Stations">
+            <li class="stop" data-station="orders">🥣 <span>Orders</span></li>
+            <li class="stop" data-station="register">🧾 <span>Register</span></li>
+            <li class="stop" data-station="packing">🎁 <span>Packing</span></li>
+          </ol>
+          <span class="progress"><span id="station-number" class="station-number">Station 1 of 3</span><span class="sep" aria-hidden="true">·</span><span id="ticket-count" class="ticket-count">Ticket 1 of 6</span><span id="progress-dots" class="progress-dots" aria-hidden="true"></span></span>
+          <span class="balance-label"><span class="jar" id="tip-jar" aria-hidden="true">🫙</span> <span class="jar-words">Your tip jar</span> <strong id="balance">$0.00</strong></span>
+          <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true" aria-label="Sound on">🔊</button>
+        </div>
+        <div id="leave-confirm" class="leave-confirm" hidden role="alertdialog" aria-labelledby="leave-text">
+          <p id="leave-text">Leave this shift and go back to the menu? Your tips so far won’t be kept.</p>
+          <button id="leave-yes" class="primary" type="button">Leave</button>
+          <button id="leave-no" class="secondary" type="button">Keep going</button>
+        </div>
+        <div id="rush-hud" class="rush-hud" hidden>
+          <span class="lives-label">Lives <strong id="lives" aria-label="lives">❤❤❤</strong></span>
+          <div class="oven-timer" aria-hidden="true"><span id="timer-fill"></span></div>
+          <span id="timer-text" class="timer-text" role="timer">45s</span>
+          <span class="streak-label"><span class="oven-light" aria-hidden="true"></span>Streak <strong id="streak">0</strong></span>
+        </div>
+
+        <article class="ticket">
+          <p id="ticket-kind" class="ticket-kind">Canceled order</p>
+          <div id="ticket-art" class="ticket-art"></div>
+          <button id="jump-end" class="secondary jump" type="button" hidden>Jump to end ⏭</button>
+          <p id="ticket-prompt" class="ticket-prompt"></p>
+          <p id="ticket-question" class="ticket-question"></p>
+          <p id="step-label" class="step-label"></p>
+          <form id="answer-form" class="answer-form" autocomplete="off">
+            <label for="answer" class="visually-hidden">Your answer</label>
+            <div class="answer-box">
+              <span id="money-prefix" class="affix" hidden>$</span>
+              <input id="answer" name="answer" type="text" inputmode="text" autocomplete="off" spellcheck="false" />
+              <span id="percent-suffix" class="affix" hidden>%</span>
+            </div>
+            <button type="submit" class="primary" id="enter">Enter</button>
+          </form>
+          <p id="math-preview" class="math-preview" aria-live="polite"></p>
+          <div id="choices" class="choices" hidden aria-label="Choices"></div>
+          <div id="keys" class="keys" aria-label="Symbol keys"></div>
+          <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+          <button id="next" class="primary next" type="button" hidden>Next ticket →</button>
+        </article>
+      </section>
+
+      <section id="station-break" class="panel break-panel" hidden aria-live="polite">
+        <h2 id="break-title">Station done</h2>
+        <p id="break-text"></p>
+        <button id="continue" class="primary" type="button">Continue</button>
+      </section>
+
+      <section id="summary" class="panel summary-panel" hidden aria-labelledby="summary-title">
+        <h2 id="summary-title">Shift complete</h2>
+        <div id="summary-body"></div>
+        <div class="mode-buttons">
+          <button id="again" class="primary" type="button">Bake again</button>
+          <button id="practice-next" class="secondary" type="button" hidden>Practice</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
