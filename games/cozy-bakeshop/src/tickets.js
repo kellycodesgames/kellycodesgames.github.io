@@ -4,7 +4,7 @@
 import { gcd, lcm, percentOfCents } from './numbers.js';
 
 export const STATIONS = [
-  { id: 'orders', name: 'Morning Orders', topic: 'signed numbers', icon: '🥣' },
+  { id: 'orders', name: 'Morning Orders', topic: 'signed numbers', icon: '📋' },
   { id: 'register', name: 'Register', topic: 'percents', icon: '🧾' },
   { id: 'packing', name: 'Packing', topic: 'LCM & GCF', icon: '🎁' },
 ];
