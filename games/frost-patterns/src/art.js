@@ -126,6 +126,7 @@ export function layout(f) {
 
 export function drawScene(f, { showGaps = false, grow = new Set(), compact = false, hints = 0 } = {}) {
   if (f.kind === 'repeating') return BACKDROP + drawRepeating(f, { grow, compact }) + cornice() + SPARKLES;
+  if (f.kind === 'expanding') return OPEN_PANE + drawExpanding(f, { grow, compact, showGaps }) + SPARKLES;
   if (f.kind === 'squares' || f.kind === 'triangles') return OPEN_PANE + drawSquares(f, { grow, compact, showGaps, hints }) + SPARKLES;
   const size = compact ? SIZES.compact : SIZES.normal;
   const items = layout(f);
@@ -167,6 +168,11 @@ export function drawScene(f, { showGaps = false, grow = new Set(), compact = fal
 }
 
 export function describeScene(f) {
+  if (f.kind === 'expanding') {
+    const items = expandingItems(f).filter(it => !it.dots);
+    if (!items.length) return 'Frost waiting to spread across the glass.';
+    return `Frost spreading from a center crystal: ${items.map(it => `term ${it.n} ${it.ghost ? 'is hidden' : `has ${it.n > 7 ? 'too many tips to count' : `${f.terms(it.n)} tips`}`}`).join(', ')}.`;
+  }
   if (f.kind === 'squares' || f.kind === 'triangles') {
     const items = squareItems(f).filter(it => !it.dots);
     const what = f.kind === 'squares' ? 'Square figures made of frost tiles' : 'Triangles made of star snowflakes';
@@ -481,5 +487,120 @@ function rectangleHint(f, compact) {
   out += `<text class="hint-line" x="${tx}" y="${y0 + 30}">Two copies make a</text>`
     + `<text class="hint-line" x="${tx}" y="${y0 + 64}">${s} × ${s + 1} rectangle,</text>`
     + `<text class="hint-line strong" x="${tx}" y="${y0 + 108}">so one is ${s} × ${s + 1} ÷ 2</text>${small}</g>`;
+  return out;
+}
+
+// ---------- Expanding: frost spreading outward from a center crystal ----------
+// Term 1 has `tips` tips. Each step, every tip splits into `mult` new tips, so term n has tips × mult^(n − 1).
+const expandingItems = f => (f.stage === 'make' && f.mode === 'dials' ? [1, 2, 3].map(n => ({ n, preview: true })) : layout(f));
+const MAX_DRAWN_TIPS = 81;
+
+function tipGlyph(x, y, r, glow) {
+  let d = '';
+  for (let k = 0; k < 6; k++) {
+    const a = (Math.PI / 3) * k;
+    d += `M${x.toFixed(1)} ${y.toFixed(1)}l${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
+  }
+  const color = glow ? '#9a86e0' : '#78b6ec';
+  return `<g class="tip"${glow ? ' filter="url(#fp-glow)"' : ''}><path class="tip-line" d="${d}" stroke="${color}" stroke-width="${Math.max(1.2, r * 0.34).toFixed(1)}"/>`
+    + `<path class="tip-line" d="${d}" stroke="#ffffff" stroke-width="${Math.max(0.5, r * 0.13).toFixed(1)}"/>`
+    + `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(1, r * 0.32).toFixed(1)}" fill="#ffffff" stroke="${color}" stroke-width=".8"/></g>`;
+}
+
+function frostSeg(x, y, x2, y2, w) {
+  const d = `M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  return `<path d="${d}" stroke="#ffffff" stroke-width="${(w + 2).toFixed(1)}" stroke-linecap="round"/><path d="${d}" stroke="#9fc6ea" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`;
+}
+
+// Draws one term as a radial frost figure of the given radius. Returns { svg, drawnTips, capped }.
+function frostBurst(f, n, cx, cy, R) {
+  const a = f.tips, r = f.mult;
+  let splits = n - 1;
+  // Too many tips to draw? Draw fewer levels and add a glowing halo to show there's more.
+  let capped = false;
+  while (a * r ** splits > MAX_DRAWN_TIPS) { splits -= 1; capped = true; }
+  const arms = a > 1 ? a : splits > 0 ? r : 0;
+  const levels = a > 1 ? splits + 1 : splits; // the arms are the first level
+  if (!arms) return { svg: tipGlyph(cx, cy, Math.min(14, R * 0.4), false), drawnTips: 1, capped };
+  const tips = a > 1 ? a * r ** splits : r ** splits;
+  const tipR = Math.max(2.2, Math.min(9, (R * 2.2) / Math.sqrt(tips + 4)));
+  let len0 = 0;
+  for (let k = 0; k < levels; k++) len0 += 0.66 ** k;
+  len0 = (R - tipR) / len0;
+  let svg = '';
+  const grow = (x, y, ang, wedge, len, level) => {
+    const x2 = x + len * Math.cos(ang), y2 = y + len * Math.sin(ang);
+    svg += frostSeg(x, y, x2, y2, Math.max(0.8, 2.4 - level * 0.45));
+    if (level === levels - 1) { svg += tipGlyph(x2, y2, tipR, n > 1); return; }
+    const child = wedge / r;
+    // ×2 splits fan out wider so the frost fills its circle instead of growing in two narrow tufts.
+    const fan = r === 2 ? 1.7 : 1;
+    for (let k = 0; k < r; k++) grow(x2, y2, ang + (k - (r - 1) / 2) * child * fan, child, len * 0.66, level + 1);
+  };
+  for (let k = 0; k < arms; k++) {
+    const wedge = (2 * Math.PI) / arms;
+    grow(cx, cy, (arms === 2 ? 0 : -Math.PI / 2) + k * wedge, wedge * 0.86, len0, 0);
+  }
+  svg += `<circle cx="${cx}" cy="${cy}" r="${Math.max(2.5, R * 0.05).toFixed(1)}" fill="#ffffff" stroke="#78b6ec"/>`;
+  if (capped) svg = `<circle cx="${cx}" cy="${cy}" r="${(R + 6).toFixed(1)}" fill="none" stroke="#c9b8f5" stroke-width="10" opacity=".35" filter="url(#fp-glow)"/>` + svg;
+  return { svg, drawnTips: tips, capped };
+}
+
+// A badge showing a power, like 3 × 2¹¹, with a real raised exponent.
+function powerBadge(cx, y, f, n, size) {
+  const base = `${f.tips > 1 ? `${f.tips} × ` : ''}${f.mult}`;
+  const w = Math.max(size.h * 1.6, (base.length + String(n - 1).length * 0.7) * size.ch + 26);
+  return `<rect class="badge" x="${cx - w / 2}" y="${y}" width="${w}" height="${size.h}" rx="${size.h / 2}"/>`
+    + `<text class="badge-text" x="${cx}" y="${y + size.h * 0.7}">${esc(base)}<tspan class="badge-sup" dy="${(-size.h * 0.28).toFixed(1)}">${n - 1}</tspan></text>`;
+}
+
+function drawExpanding(f, { grow, compact, showGaps }) {
+  const size = compact ? SIZES.compact : SIZES.normal;
+  const items = expandingItems(f);
+  const split = items.findIndex(it => it.dots);
+  let near = split < 0 ? items : items.slice(0, split);
+  const far = split < 0 ? [] : items.slice(split).filter(it => !it.dots);
+  // Show the latest few terms big enough to see the tips; earlier ones collapse into "⋯ 1–k".
+  const keep = far.length ? 3 : 4;
+  const hidden = Math.max(0, near.length - keep);
+  near = near.slice(hidden);
+  const hiddenW = hidden ? 50 : 0;
+  const unit = (W - 60 - hiddenW) / Math.max(near.length, 3);
+  const R = Math.max(26, Math.min(far.length ? 70 : 95, unit / 2 - 8));
+  const cy = far.length ? 110 + R : 300 - size.h;
+  let out = '';
+  const x0 = (W - unit * near.length + hiddenW) / 2;
+  if (hidden) out += `<text class="dots" x="${x0 - 30}" y="${cy + 8}">⋯</text><text class="term-label" x="${x0 - 30}" y="${cy + 32}">1–${near[0].n - 1}</text>`;
+  const centers = [];
+  near.forEach((it, k) => {
+    const cx = x0 + unit * (k + 0.5);
+    const animate = grow.has(it.n);
+    let g;
+    if (it.ghost) g = `<circle class="ghost" cx="${cx}" cy="${cy}" r="${R}"/>`;
+    else g = frostBurst(f, it.n, cx, cy, R).svg;
+    const label = it.preview ? `figure ${it.n}` : `term ${it.n}`;
+    out += `<g ${it.ghost ? 'data-ghost=""' : `data-term="${it.n}"`} class="${animate ? 'appear' : ''}" style="animation-delay:${animate && grow.size > 1 ? (it.n - 1) * 0.15 : 0}s">${g}`
+      + `${badge(cx, cy + R + 14, it.ghost ? '?' : num(f.terms(it.n)), it.ghost, size)}<text class="term-label" x="${cx}" y="${cy + R + 14 + size.label - 12}">${label}</text></g>`;
+    centers.push({ n: it.n, cx, ghost: it.ghost });
+  });
+  if (showGaps) {
+    for (let i = 1; i < centers.length; i++) {
+      if (centers[i - 1].ghost) continue;
+      out += `<text class="gap-label" x="${(centers[i].cx + centers[i - 1].cx) / 2}" y="${cy + 5}">× ${f.mult}</text>`;
+    }
+  }
+  if (far.length) {
+    const top1 = cy + R + size.h + size.label + 10;
+    const R1 = Math.max(40, Math.min(92, (H - top1 - size.h - size.label - 30) / 2));
+    const cy1 = top1 + R1 + 18;
+    out += `<text class="dots" x="${W / 2}" y="${top1}">⋯ jumping ahead ⋯</text>`;
+    far.forEach((it, k) => {
+      const cx = W / 2 + (k - (far.length - 1) / 2) * (W / 2.4);
+      const g = it.ghost ? `<circle class="ghost" cx="${cx}" cy="${cy1}" r="${R1}"/>` : frostBurst(f, it.n, cx, cy1, R1).svg;
+      const b = it.ghost ? badge(cx, cy1 + R1 + 12, '?', true, size) : powerBadge(cx, cy1 + R1 + 12, f, it.n, size);
+      out += `<g ${it.ghost ? 'data-ghost=""' : `data-term="${it.n}"`} class="${grow.has(it.n) ? 'appear' : ''}">${g}${b}`
+        + `<text class="term-label" x="${cx}" y="${cy1 + R1 + 12 + size.label - 12}">term ${it.n}</text></g>`;
+    });
+  }
   return out;
 }

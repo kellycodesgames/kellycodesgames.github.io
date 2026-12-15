@@ -70,7 +70,7 @@ describe('Frost page', () => {
     assert.equal(await page.textContent('h1'), 'Frost');
     assert.equal(await page.textContent('#forge-title'), 'PATTERNS');
     assert.equal(await page.getAttribute('a.arcade-link', 'href'), '/');
-    assert.deepEqual(await page.locator('#kinds button').allTextContents(), ['Adding', 'Repeating', 'Squares', 'Triangles', 'Doubling']);
+    assert.deepEqual(await page.locator('#kinds button').allTextContents(), ['Adding', 'Repeating', 'Squares', 'Triangles', 'Expanding']);
     assert.equal(await page.getAttribute('#kinds button[data-kind=adding]', 'aria-pressed'), 'true');
     assert.deepEqual(await page.locator('#modes button:not([disabled])').allTextContents(), ['Make your own']);
     assert.deepEqual(await page.locator('#modes button').allTextContents(), ['Make your own', 'Fill in the rule', 'Write the rule']);
@@ -328,6 +328,73 @@ describe('Frost page', () => {
     if (d2 !== 0 || f.extra !== 0) {
       await page.fill('#rule-text', `(n + ${d2})(n + ${d2 + 1}) ÷ 2 + ${f.extra}`);
     }
+    await page.press('#rule-text', 'Enter');
+    await page.waitForSelector('#predict:not([hidden])');
+    await page.close();
+  });
+
+  it('expanding, make your own: tips and ×2/×3 set the rule; jumps ask for just the power', async () => {
+    const page = await open();
+    await page.click('#kinds button[data-kind=expanding]');
+    await page.click('#tips-up'); await page.click('#tips-up');
+    await page.click('#mult-up');
+    assert.equal(await page.textContent('#tips-value'), '3');
+    assert.equal(await page.textContent('#mult-value'), '× 3');
+    assert.match(await page.innerHTML('#rule'), /term n = 3 × 3<sup>n − 1<\/sup>/, 'the exponent is a real superscript');
+    await page.click('#grow');
+    await page.waitForSelector('#predict:not([hidden])');
+    // The latest three terms are drawn big; earlier ones collapse into "⋯ 1–2".
+    assert.equal(await page.locator('#art [data-term]').count(), 3);
+    assert.match(await page.textContent('#art'), /1–2/);
+    assert.equal(await page.locator('#art [data-term="3"] .tip').count(), 27, 'term 3: 3 tips, split into 3, then 3 again');
+    const tip = await page.locator('#art [data-term="3"] .tip').first().boundingBox();
+    assert.ok(tip.width >= 7, `tips are ${tip.width.toFixed(1)}px wide`);
+    assert.equal(await page.isVisible('#guess-prefix'), false, 'next two are plain numbers');
+    await shot(page, '21-expanding-predict');
+    for (let i = 0; i < 2; i++) {
+      const f = await forge(page);
+      await page.fill('#guess', String(f.answers[i]));
+      await page.click('#reveal');
+      await page.waitForFunction(k => window.frostPatterns.forge().next === k, i + 1);
+    }
+    assert.equal(await page.isVisible('#guess-prefix'), true);
+    assert.equal(await page.textContent('#guess-prefix'), 'term 10 = 3 × 3');
+    await page.fill('#guess', String(3 * 3 ** 9));
+    await page.click('#reveal');
+    assert.match(await page.textContent('#feedback'), /just the power/i);
+    await page.fill('#guess', '9');
+    await page.click('#reveal');
+    await page.waitForFunction(() => window.frostPatterns.forge().next === 3);
+    await shot(page, '22-expanding-far');
+    const f = await forge(page);
+    await page.fill('#guess', String(f.answers[3]));
+    await page.click('#reveal');
+    await page.waitForSelector('#done:not([hidden])');
+    assert.match(await page.innerHTML('#trail'), /<sup>9<\/sup>/);
+    await shot(page, '23-expanding-done');
+    assert.doesNotMatch(await page.textContent('body'), /spell|\bblock\b|\bdials?\b|doubling/i);
+    await page.close();
+  });
+
+  it('expanding, fill and write: two blanks, or a typed rule with ^ and ×', async () => {
+    const page = await open('?checks&seed=4&unlock');
+    await page.click('#kinds button[data-kind=expanding]');
+    await page.click('#modes button[data-mode=fill]');
+    let f = await forge(page);
+    await page.fill('#blank-xa', String(f.tips));
+    await page.fill('#blank-xr', String(f.mult));
+    await page.click('#check-rule');
+    await page.waitForSelector('#predict:not([hidden])');
+    await shot(page, '24-expanding-fill');
+    await page.click('#modes button[data-mode=write]');
+    f = await forge(page);
+    await page.type('#rule-text', String(f.tips));
+    await page.click('#rule-keys button[data-key="×"]');
+    await page.type('#rule-text', String(f.mult));
+    await page.click('#rule-keys button[data-key="^"]');
+    await page.click('#rule-keys button[data-key="("]');
+    await page.type('#rule-text', 'n − 1');
+    await page.click('#rule-keys button[data-key=")"]');
     await page.press('#rule-text', 'Enter');
     await page.waitForSelector('#predict:not([hidden])');
     await page.close();

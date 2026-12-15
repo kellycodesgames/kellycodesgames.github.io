@@ -4,7 +4,7 @@ import { termAt, nthFormula, formatFormula, parseAnswer, parseFormula, cycleSpot
 
 export const MODES = ['dials', 'fill', 'write'];
 export const MODE_LABELS = { dials: 'Make your own', fill: 'Fill in the rule', write: 'Write the rule' };
-export const DIAL_LIMITS = { start: { min: -20, max: 50 }, step: { min: -12, max: 12 }, side: { min: 1, max: 6 }, extra: { min: 0, max: 12 } };
+export const DIAL_LIMITS = { start: { min: -20, max: 50 }, step: { min: -12, max: 12 }, side: { min: 1, max: 6 }, extra: { min: 0, max: 12 }, tips: { min: 1, max: 5 }, mult: { min: 2, max: 3 } };
 
 const int = (random, lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
 const pick = (random, list) => list[Math.floor(random() * list.length)];
@@ -16,6 +16,7 @@ export function createForge({ kind = 'adding', mode = 'dials', random = Math.ran
   if (kind === 'repeating') return createRepeating(mode, random, { made, gentle });
   if (kind === 'squares') return createSquares(mode, random, { made, gentle });
   if (kind === 'triangles') return createTriangles(mode, random, { made, gentle });
+  if (kind === 'expanding') return createExpanding(mode, random, { made, gentle });
   const f = {
     kind, mode, stage: 'make', next: 0, revealed: [], shownSteps: [], start: 3, step: 4,
     targets: [6, 7, 10, pick(random, [20, 50, 100])],
@@ -65,6 +66,7 @@ export function castRule(f, typed) {
   if (f.kind === 'repeating') return castRepeatingRule(f, typed);
   if (f.kind === 'squares') return castSquaresRule(f, typed);
   if (f.kind === 'triangles') return castTrianglesRule(f, typed);
+  if (f.kind === 'expanding') return castExpandingRule(f, typed);
   const want = f.formula();
   let ok = false;
   // An empty second blank means nothing is added (term n = 4n).
@@ -85,6 +87,7 @@ function explainTarget(f, i) {
   if (f.kind === 'repeating') return explainRepeating(f, i);
   if (f.kind === 'squares') return explainSquares(f, i);
   if (f.kind === 'triangles') return explainTriangles(f, i);
+  if (f.kind === 'expanding') return explainExpanding(f, i);
   const n = f.targets[i];
   const v = f.terms(n);
   if (i < 2) return `${f.terms(n - 1)}${signed(f.step)} = ${v}`;
@@ -100,6 +103,7 @@ export function hintFor(f, level) {
   if (f.kind === 'repeating') return repeatingHints(f)[Math.min(level, HINT_COUNT - 1)];
   if (f.kind === 'squares') return squaresHints(f)[Math.min(level, HINT_COUNT - 1)];
   if (f.kind === 'triangles') return trianglesHints(f)[Math.min(level, HINT_COUNT - 1)];
+  if (f.kind === 'expanding') return expandingHints(f)[Math.min(level, HINT_COUNT - 1)];
   const i = f.next;
   const n = f.targets[i];
   const { a, b } = f.formula();
@@ -118,21 +122,28 @@ export function predict(f, text) {
   const n = f.targets[f.next];
   const got = f.kind === 'repeating' ? String(text ?? '').trim().toUpperCase() || null : parseAnswer(text);
   if (got === null) return { correct: false, message: f.kind === 'repeating' ? 'Type your answer first.' : 'Type a number first.' };
-  if (got !== f.terms(n)) {
-    return { correct: false, message: f.next < 2 ? 'Not yet. Look at how much each icicle changes.' : 'Not yet. Try again, or melt a hint.' };
+  if (got !== expectedAnswer(f, f.next)) {
+    if (asksForPower(f, f.next)) return { correct: false, message: `Not yet. Type just the power: how many times is ${f.mult} multiplied in?` };
+    return { correct: false, message: f.next < 2 ? 'Not yet. Look at how much each term changes.' : 'Not yet. Try again, or melt a hint.' };
   }
   const explain = explainTarget(f, f.next);
   f.revealed.push(n);
   f.next += 1;
   if (f.next === f.targets.length) f.stage = 'done';
-  return { correct: true, message: `Yes! Term ${n} is ${f.terms(n)}.`, explain };
+  const said = asksForPower(f, f.next - 1) ? powerText(f, n) : f.terms(n);
+  return { correct: true, message: `Yes! Term ${n} is ${said}.`, explain };
 }
+
+// Expanding jumps ask only for the power (term 12 = 3 × 2^?), so nobody has to multiply out 2^11.
+export const asksForPower = (f, i) => f.kind === 'expanding' && i >= 2;
+export const expectedAnswer = (f, i) => (asksForPower(f, i) ? f.targets[i] - 1 : f.terms(f.targets[i]));
+export const powerText = (f, n) => `${f.tips > 1 ? `${f.tips} × ` : ''}${f.mult}^${n - 1}`;
 
 // "Show me": give the answer and the working for the current step, then move on.
 export function showAnswer(f) {
   if (f.stage !== 'predict') return null;
   const n = f.targets[f.next];
-  const answer = f.terms(n);
+  const answer = expectedAnswer(f, f.next);
   const explain = explainTarget(f, f.next);
   f.shownSteps.push(n);
   f.revealed.push(n);
@@ -371,5 +382,49 @@ function trianglesHints(f) {
   return [
     i === 2 ? `Figure ${n} has ${s} rows: 1 + 2 + … + ${s}${extra}.` : `Too far to draw! Use your rule: ${f.ruleText()}.`,
     `Two copies make a ${s} × ${s + 1} rectangle, so one triangle is ${s} × ${s + 1} ÷ 2${extra}.`,
+  ];
+}
+
+// ---------- Expanding: start with some tips; every step, each tip splits into 2 or 3 ----------
+function createExpanding(mode, random, { made, gentle }) {
+  const f = {
+    kind: 'expanding', mode, stage: 'make', next: 0, revealed: [], shownSteps: [], tips: 1, mult: 2,
+    targets: [6, 7, 10, pick(random, [12, 15])],
+    terms(n) { return this.tips * this.mult ** (n - 1); },
+    shown() { return [1, 2, 3, 4, 5].map(n => this.terms(n)); },
+    ruleText() { return `term n = ${this.tips > 1 ? `${this.tips} × ` : ''}${this.mult}^(n − 1)`; },
+  };
+  if (gentle) {
+    // plain doubling: 1, 2, 4, 8, …
+  } else if (mode !== 'dials' || made) {
+    f.mult = pick(random, [2, 3]);
+    f.tips = int(random, 1, 5);
+  }
+  return f;
+}
+
+function castExpandingRule(f, typed) {
+  const ok = f.mode === 'fill'
+    ? (String(typed.a ?? '').trim() === '' ? 1 : parseAnswer(typed.a)) === f.tips && parseAnswer(typed.r) === f.mult
+    : sameRule(typed.text, n => f.terms(n));
+  if (!ok) return { correct: false, message: `Not yet. Test your rule: with n = 1 it should make ${f.terms(1)}, and with n = 2 it should make ${f.terms(2)}.` };
+  f.stage = 'predict';
+  return { correct: true, message: `That's the rule! ${f.ruleText()}` };
+}
+
+function explainExpanding(f, i) {
+  const n = f.targets[i];
+  if (i < 2) return `${f.terms(n - 1)} × ${f.mult} = ${f.terms(n)}`;
+  return `Term ${n} is ${n - 1} steps after term 1, so it's ${powerText(f, n)} (that's ${f.terms(n).toLocaleString('en-US')})`;
+}
+
+function expandingHints(f) {
+  const i = f.next;
+  const n = f.targets[i];
+  const r = f.mult;
+  if (i < 2) return [`Each step, every tip splits into ${r}, so the number of tips is multiplied by ${r}.`, `Term ${n - 1} is ${f.terms(n - 1)}. Multiply it by ${r}.`];
+  return [
+    `Term 1 has ${f.tips}. Each step after that multiplies by ${r}.`,
+    `Term ${n} is ${n - 1} steps after term 1, so ${r} is multiplied in ${n - 1} times: ${powerText(f, n)}.`,
   ];
 }

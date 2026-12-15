@@ -142,3 +142,16 @@ input { font: 700 24px var(--ui); color: var(--ink); padding: 6px 10px; border: 
 .hint-line { font: 22px var(--ui); fill: var(--ink); }
 .hint-line.strong { font-weight: 700; fill: #5b45b8; }
 #art.compact .hint-line { font-size: 30px; }
+
+/* Readable powers: a real superscript, about two-thirds size, raised */
+sup { font-size: .62em; vertical-align: .85em; line-height: 0; margin-left: 1px; letter-spacing: .02em; }
+.fill-sup { font: 700 18px var(--ui); color: #1f4280; align-self: flex-start; margin-top: 2px; }
+/* Power answers: "term 10 = 3 × 2" then a small raised box for just the exponent */
+.guess-prefix { flex: none; font: 700 24px var(--ui); color: var(--ink); align-self: flex-end; white-space: nowrap; }
+.answer-row.power { align-items: flex-start; flex-wrap: wrap; row-gap: 10px; }
+.answer-row.power #guess { flex: 0 0 3.2em; min-height: 42px; font-size: 22px; text-align: center; margin-top: -6px; margin-right: 10px; }
+.answer-row.power .guess-prefix { padding-top: 16px; }
+.answer-row.power #reveal { align-self: flex-end; margin-left: auto; }
+.tip-line { fill: none; stroke-linecap: round; }
+.badge-sup { font-size: 15px; }
+#art.compact .badge-sup { font-size: 24px; }
