@@ -37,15 +37,16 @@ describe('dials: the student builds a pattern with number controls', () => {
 });
 
 describe('predicting: next, next, a jump, then a far jump', () => {
-  it('asks for terms 6 and 7, then a jump of 10-15, then a far jump of 30-100', () => {
-    for (let s = 1; s < 30; s++) {
-      const f = createForge({ mode: 'dials', random: seeded(s) });
+  it('asks for terms 6 and 7, then a jump to term 10, then a far jump to term 20, 50 or 100', () => {
+    const fars = new Set();
+    for (let s = 1; s < 40; s++) {
+      const f = createForge({ mode: 'dials', random: seeded(s * 104729) });
       castDials(f);
       const [a, b, jump, far] = f.targets;
-      assert.deepEqual([a, b], [6, 7]);
-      assert.ok(jump >= 10 && jump <= 15, `jump ${jump}`);
-      assert.ok(far >= 30 && far <= 100, `far ${far}`);
+      assert.deepEqual([a, b, jump], [6, 7, 10]);
+      fars.add(far);
     }
+    assert.deepEqual([...fars].sort((x, y) => x - y), [20, 50, 100]);
   });
   it('a wrong guess stays on the same term; a right one moves on and reveals it', () => {
     const f = createForge({ mode: 'dials', random: seeded(2) });
@@ -103,11 +104,29 @@ describe('fill in the rule, and write the rule', () => {
     assert.equal(r.correct, true);
   });
   it('labels the modes in plain words', () => {
-    assert.deepEqual(Object.values(MODE_LABELS), ['Dials', 'Fill in the rule', 'Write the rule']);
+    assert.deepEqual(Object.values(MODE_LABELS), ['Make your own', 'Fill in the rule', 'Write the rule']);
   });
   it('a wrong rule gets a nudge to test it on term 1 and term 2', () => {
     const f = createForge({ mode: 'write', random: seeded(5) });
     assert.match(castRule(f, { text: '100n' }).message, /n = 1/);
+  });
+});
+
+describe('rules with nothing added (term n = 4n)', () => {
+  it('the dials can make one, and the rule reads term n = 4n', () => {
+    const f = createForge({ mode: 'dials', random: seeded(1) });
+    setDial(f, 'start', 4); setDial(f, 'step', 4);
+    assert.equal(f.ruleText(), 'term n = 4n');
+  });
+  it('game-made patterns sometimes have nothing added', () => {
+    let some = false;
+    for (let s = 1; s < 60; s++) some ||= createForge({ mode: 'fill', random: seeded(s * 104729) }).formula().b === 0;
+    assert.ok(some);
+  });
+  it('fill: an empty second blank counts as nothing added', () => {
+    const f = createForge({ mode: 'fill', random: seeded(1) });
+    f.start = 4; f.step = 4;
+    assert.equal(castRule(f, { a: '4', b: '' }).correct, true);
   });
 });
 

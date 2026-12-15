@@ -46,14 +46,13 @@ describe('squares, dials', () => {
     assert.equal(f.side, 6);
     assert.equal(f.extra, 0);
   });
-  it('predicts next, next, a jump of 10-15 and a far jump of 20-60, explained with the rule', () => {
+  it('predicts next, next, a jump to term 10 and a far jump to term 20 or 30, explained with the rule', () => {
     const f = make('dials', 2);
     setDial(f, 'side', 3); setDial(f, 'extra', 5);
     castDials(f);
     const [a, b, jump, far] = f.targets;
-    assert.deepEqual([a, b], [6, 7]);
-    assert.ok(jump >= 10 && jump <= 15);
-    assert.ok(far >= 20 && far <= 60);
+    assert.deepEqual([a, b, jump], [6, 7, 10]);
+    assert.ok([20, 30].includes(far), `far ${far}`);
     assert.equal(predict(f, '1').correct, false);
     let last;
     while (f.stage === 'predict') last = predict(f, answerNow(f));

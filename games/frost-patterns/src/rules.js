@@ -1,4 +1,4 @@
-// Frost Patterns: shared math helpers (no web page code), so they can be checked on their own.
+// Frost: shared math helpers (no web page code), so they can be checked on their own.
 
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 export const sup = n => String(n).split('').map(d => SUP[d]).join('');

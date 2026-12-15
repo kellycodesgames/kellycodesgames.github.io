@@ -41,7 +41,7 @@ export const games = [
   },
   {
     id: 'frost-patterns',
-    title: 'Frost Patterns',
+    title: 'Frost',
     description: 'Make a number pattern in ice, then predict terms near and far.',
     href: '/games/frost-patterns/',
     cover: new URL('./frost-patterns/assets/frost-patterns-cover.svg', import.meta.url).href,

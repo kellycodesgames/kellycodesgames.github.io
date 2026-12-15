@@ -1,4 +1,4 @@
-// Frost Patterns drawings: the palace window, icicles and crystals. Returns SVG markup; no game logic.
+// Frost drawings: the palace window, icicles and crystals. Returns SVG markup; no game logic.
 import { cycleSpot } from './rules.js';
 const W = 760, H = 650, CEIL = 112;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -9,6 +9,7 @@ const DEFS = `<defs>
 <linearGradient id="fp-ice-lit" x1="0" x2="1"><stop offset="0" stop-color="#eef8ff"/><stop offset=".2" stop-color="#b9e3fd"/><stop offset=".45" stop-color="#f4fbff"/><stop offset=".7" stop-color="#8cc6f2"/><stop offset="1" stop-color="#5a96d8"/></linearGradient>
 <linearGradient id="fp-frost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".14" stop-color="#ffffff" stop-opacity=".2"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#d9f1ff" stop-opacity=".25"/></linearGradient>
 <radialGradient id="fp-cr" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dff2ff" stop-opacity=".95"/><stop offset="1" stop-color="#a7d3f6" stop-opacity=".85"/></radialGradient>
+<radialGradient id="fp-cre" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e0f7ee"/><stop offset="1" stop-color="#9ddcc2"/></radialGradient>
 <radialGradient id="fp-crn" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff7e0"/><stop offset="1" stop-color="#c9b8f5"/></radialGradient>
 <filter id="fp-soft" x="-60%" y="-10%" width="220%" height="130%"><feGaussianBlur stdDeviation="5"/></filter>
 <radialGradient id="fp-spark"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#e6f5ff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -130,7 +131,7 @@ export function drawScene(f, { showGaps = false, grow = new Set(), compact = fal
   const items = layout(f);
   let body = '';
   if (!items.length) {
-    body = `<text class="scene-note" x="${W / 2}" y="300">Set the dials,</text><text class="scene-note" x="${W / 2}" y="344">then grow your icicles</text>`;
+    body = `<text class="scene-note" x="${W / 2}" y="300">Make your own pattern,</text><text class="scene-note" x="${W / 2}" y="344">then grow your icicles</text>`;
   } else {
     const weight = it => (it.dots ? 0.45 : 1);
     const unit = (W - 50) / items.reduce((s, it) => s + weight(it), 0);
@@ -180,7 +181,7 @@ export function describeScene(f) {
   return `Icicles hanging from the ceiling: ${items.map(it => `term ${it.n} ${it.ghost ? 'is hidden' : `is ${num(f.terms(it.n))}`}`).join(', ')}.`;
 }
 
-// ---------- Repeating: hanging crystals, tinted by their spot in the block, and a crystal ring ----------
+// ---------- Repeating: hanging crystals, tinted by their spot in the repeating part, and a crystal ring ----------
 const TINTS = [['#c4e8ff', '#5f9ad6'], ['#ddd2ff', '#7d68c9'], ['#c7f1e3', '#3f9a7c'], ['#ffd9ea', '#c0608c'], ['#fff0c4', '#b88a1e'], ['#d3e3ff', '#4a6fc0'], ['#ead9ff', '#9a62c9'], ['#cdf3fb', '#3c96ad']];
 
 function gem(cx, cy, w, h, spot, { ghost = false, text = '' } = {}) {
@@ -212,7 +213,7 @@ function drawRepeating(f, { grow, compact }) {
   const items = repeatingLayout(f);
   const L = f.block.length;
   if (!items.length) {
-    // Dials: show the block being built as a ring preview.
+    // Make your own: show the repeating part as a ring preview while it's built.
     return ring(f, { cy: 330, compact, preview: true });
   }
   const weight = it => (it.dots ? 0.5 : 1);
@@ -241,7 +242,7 @@ function ring(f, { cy, compact, preview = false }) {
   const cx = W / 2, R = L <= 2 ? 70 : compact ? 118 : 108;
   const far = f.targets[3];
   const lit = f.revealed.includes(far) ? cycleSpot(far, L).spot : null;
-  if (!L) return `<text class="scene-note" x="${cx}" y="${cy}">Tap digits to build</text><text class="scene-note" x="${cx}" y="${cy + 44}">your crystal block</text>`;
+  if (!L) return `<text class="scene-note" x="${cx}" y="${cy}">Tap digits to make</text><text class="scene-note" x="${cx}" y="${cy + 44}">the part that repeats</text>`;
   let out = `<circle class="ring-line" cx="${cx}" cy="${cy}" r="${R}"/>`;
   const gw = compact ? 46 : 38, gh = gw * 1.15;
   f.block.forEach((v, i) => {
@@ -250,7 +251,7 @@ function ring(f, { cy, compact, preview = false }) {
     out += `<g data-spot="${i + 1}" class="${lit === i + 1 ? 'lit' : ''}">${gem(x, y, gw, gh, i + 1, { text: v })}`
       + `<text class="spot-label" x="${cx + (R + gw + 4) * Math.cos(a)}" y="${cy + (R + gw + 4) * Math.sin(a) + 5}">spot ${i + 1}</text></g>`;
   });
-  out += `<text class="ring-text" x="${cx}" y="${cy - 4}">${preview ? 'your block' : 'repeats'}</text><text class="ring-text" x="${cx}" y="${cy + (compact ? 36 : 26)}">${preview ? 'repeats ' : ''}every ${L}</text>`;
+  out += `<text class="ring-text" x="${cx}" y="${cy - 4}">repeats</text><text class="ring-text" x="${cx}" y="${cy + (compact ? 36 : 26)}">every ${L} terms</text>`;
   return out;
 }
 
@@ -263,15 +264,16 @@ function drawSquares(f, { grow, compact, showGaps }) {
   const split = items.findIndex(it => it.dots);
   let near = split < 0 ? items : items.slice(0, split);
   const far = split < 0 ? [] : items.slice(split).filter(it => !it.dots);
-  const extraH = f.extra ? 16 + Math.ceil(f.extra / 6) * 20 : 0;
+  // Rows of extra crystals under a square, measured in crystals (they share the square's crystal size).
+  const extraRows = side => (f.extra ? Math.ceil(f.extra / extraPerRow(side)) : 0);
   const labelH = size.h + size.label;
   if (far.length) near = near.slice(-2);
   const top0 = far.length ? 100 : 120;
-  const roomH = (far.length ? 370 : 600) - top0 - extraH - labelH;
+  const roomH = (far.length ? 370 : 600) - top0 - labelH - (f.extra ? 10 : 0);
   const GAP = 26, AVAIL = W - 90;
   // Show as many of the latest figures as fit with crystals big enough to see (at least 3).
   const cellFor = list => Math.min(compact ? 60 : 46, (AVAIL - GAP * (list.length - 1)) / list.reduce((a, it) => a + f.sideOf(it.n), 0),
-    roomH / (0.9 * Math.max(...list.map(it => f.sideOf(it.n)))));
+    Math.min(...list.map(it => roomH / (0.9 * (f.sideOf(it.n) + extraRows(f.sideOf(it.n))) + 0.2))));
   let hidden = 0;
   hidden = squareItems(f).findIndex(it => it.n === near[0].n);
   while (near.length > 3 && cellFor(near) < (compact ? 30 : 24)) { near = near.slice(1); hidden++; }
@@ -300,8 +302,8 @@ function drawSquares(f, { grow, compact, showGaps }) {
   if (far.length) {
     // Far figures are too big to draw whole: show a 5 × 5 patch, broken off, with the real size on it.
     const top1 = 410;
-    const room1 = 645 - top1 - extraH - labelH;
-    const cell1 = Math.min(30, room1 / (0.9 * 5));
+    const room1 = 645 - top1 - labelH - (f.extra ? 10 : 0);
+    const cell1 = Math.min(30, room1 / (0.9 * (5 + extraRows(5)) + 0.2));
     out += `<text class="dots" x="${W / 2}" y="${top1 - 26}">⋯ jumping ahead ⋯</text>`;
     far.forEach((it, k) => {
       const cx = W / 2 + (k - (far.length - 1) / 2) * (W / 2.4);
@@ -333,13 +335,16 @@ function frostCrystal(x, y, r, glow, cls) {
       }
     }
   }
+  const extra = cls.includes('extra');
   return `<g class="${cls}${glow ? ' new-layer' : ''}"${glow ? ' filter="url(#fp-glow)"' : ''}>`
-    + `<polygon points="${ring(r)}" fill="${glow ? 'url(#fp-crn)' : 'url(#fp-cr)'}" stroke="${glow ? '#b39ef0' : '#ffffff'}" stroke-width="${glow ? 1.8 : 1.4}"/>`
+    + `<polygon points="${ring(r)}" fill="${glow ? 'url(#fp-crn)' : extra ? 'url(#fp-cre)' : 'url(#fp-cr)'}" stroke="${glow ? '#b39ef0' : extra ? '#7cc9a8' : '#ffffff'}" stroke-width="${glow ? 1.8 : 1.4}"/>`
     + (r >= 7 ? `<polygon points="${ring(r * 0.62)}" fill="none" stroke="#ffffff" stroke-width=".9" opacity=".8"/>` : '')
-    + `<path d="${arms}" stroke="${glow ? '#8f78de' : '#6fa9e0'}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".85"/>`
+    + `<path d="${arms}" stroke="${glow ? '#8f78de' : extra ? '#3f9a7c' : '#6fa9e0'}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".85"/>`
     + `<path d="${arms}" stroke="#ffffff" stroke-width=".6" fill="none" transform="translate(-.6 -.6)"/>`
     + `<circle cx="${x}" cy="${y}" r="${(r * 0.12).toFixed(1)}" fill="#ffffff"/></g>`;
 }
+
+const extraPerRow = side => Math.max(side, 4);
 
 function drawFigure(f, it, cx, top, cell, { grow, size, nearMax }) {
   const far = it.n > 7;
@@ -367,14 +372,14 @@ function drawFigure(f, it, cx, top, cell, { grow, size, nearMax }) {
   }
   let bottom = top + h;
   if (f.extra && !it.ghost) {
-    // Extra crystals: small loose snowflakes in a row under the square.
-    const per = 6, e = 20;
+    // Extra crystals: the same size as the square's crystals, in a mint tint, in rows under the square.
+    const per = extraPerRow(drawSide);
     for (let k = 0; k < f.extra; k++) {
-      const ex = cx - ((Math.min(per, f.extra) - 1) * e) / 2 + (k % per) * e, ey = bottom + 16 + Math.floor(k / per) * e;
-      g += `<g class="extra-tile">${[0, 60, 120].map(a => `<g transform="rotate(${a} ${ex} ${ey})"><line x1="${ex}" y1="${ey - 7}" x2="${ex}" y2="${ey + 7}"/>`
-        + `<path d="M${ex - 2.5} ${ey - 6.5}L${ex} ${ey - 4}L${ex + 2.5} ${ey - 6.5}M${ex - 2.5} ${ey + 6.5}L${ex} ${ey + 4}L${ex + 2.5} ${ey + 6.5}"/></g>`).join('')}<circle cx="${ex}" cy="${ey}" r="1.8"/></g>`;
+      const inRow = Math.min(per, f.extra - Math.floor(k / per) * per);
+      const ex = cx - ((inRow - 1) * dx) / 2 + (k % per) * dx, ey = bottom + r + 10 + Math.floor(k / per) * dy;
+      g += frostCrystal(ex, ey, r, false, 'extra-tile');
     }
-    bottom += 16 + Math.ceil(f.extra / per) * e;
+    bottom += 10 + (Math.ceil(f.extra / per) - 1) * dy + 2 * r;
   }
   const label = it.preview ? `figure ${it.n}` : `term ${it.n}`;
   return `<g ${it.ghost ? 'data-ghost=""' : `data-term="${it.n}"`} class="${animate ? 'appear' : ''}" style="animation-delay:${animate && grow.size > 1 ? (it.n - 1) * 0.15 : 0}s">${g}`

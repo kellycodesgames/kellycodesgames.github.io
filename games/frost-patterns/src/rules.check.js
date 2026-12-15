@@ -1,4 +1,4 @@
-// Checks for Frost Patterns' math rules. Run with: node --test games/frost-patterns/src/*.check.js
+// Checks for Frost' math rules. Run with: node --test games/frost-patterns/src/*.check.js
 // Named *.check.js (not *.test.js) so the repository's Vitest run does not pick it up.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-// Browser checks for Frost Patterns, run in a real (hidden) Chromium browser with Playwright.
+// Browser checks for Frost, run in a real (hidden) Chromium browser with Playwright.
 //
 // Run from the repository root:
 //   NODE_PATH="$(npm root -g)" node --test games/frost-patterns/checks/browser.check.mjs
@@ -63,16 +63,17 @@ async function predictAll(page, { shotPrefix } = {}) {
   await page.waitForSelector('#done:not([hidden])');
 }
 
-describe('Frost Patterns page', () => {
+describe('Frost page', () => {
   it('loads with a title, a link back to the arcade, and the five kinds of pattern', async () => {
     const page = await open('');
-    assert.match(await page.title(), /Frost Patterns/);
-    assert.equal(await page.textContent('#forge-title'), 'FROST');
+    assert.match(await page.title(), /^Frost ·/);
+    assert.equal(await page.textContent('h1'), 'Frost');
+    assert.equal(await page.textContent('#forge-title'), 'PATTERNS');
     assert.equal(await page.getAttribute('a.arcade-link', 'href'), '/');
     assert.deepEqual(await page.locator('#kinds button').allTextContents(), ['Adding', 'Repeating', 'Squares', 'Triangles', 'Doubling']);
     assert.equal(await page.getAttribute('#kinds button[data-kind=adding]', 'aria-pressed'), 'true');
-    assert.deepEqual(await page.locator('#modes button:not([disabled])').allTextContents(), ['Dials']);
-    assert.deepEqual(await page.locator('#modes button').allTextContents(), ['Dials', 'Fill in the rule', 'Write the rule']);
+    assert.deepEqual(await page.locator('#modes button:not([disabled])').allTextContents(), ['Make your own']);
+    assert.deepEqual(await page.locator('#modes button').allTextContents(), ['Make your own', 'Fill in the rule', 'Write the rule']);
     assert.doesNotMatch(await page.textContent('body'), /spell/i, 'no "spell" wording anywhere');
     await page.close();
   });
@@ -142,7 +143,7 @@ describe('Frost Patterns page', () => {
     assert.equal(await page.isVisible('#block-keys'), true);
     for (const d of '1428577') await page.click(`#block-keys button[data-key="${d}"]`);
     await page.click('#block-back');
-    assert.equal(await page.textContent('#rule'), 'block 142857 · repeats every 6');
+    assert.equal(await page.textContent('#rule'), '142857 repeats every 6 terms');
     await shot(page, '7-repeat-dials');
     await page.click('#grow');
     await page.waitForSelector('#predict:not([hidden])');
@@ -176,6 +177,8 @@ describe('Frost Patterns page', () => {
     await page.press('#rule-text', 'Enter');
     await page.waitForSelector('#predict:not([hidden])');
     assert.doesNotMatch(await page.textContent('body'), /spell/i);
+    assert.doesNotMatch(await page.textContent('body'), /\bblock\b|\bdials?\b/i, 'no "block" or "dials" wording');
+    assert.doesNotMatch(await page.textContent('#art'), /block/i);
     await page.close();
   });
 
@@ -196,6 +199,8 @@ describe('Frost Patterns page', () => {
     assert.equal(await page.locator('#art [data-term="5"] .extra-tile').count(), 3);
     const crystal = await page.locator('#art [data-term="5"] .tile').first().boundingBox();
     assert.ok(crystal.width >= 18, `crystals are ${crystal.width.toFixed(1)}px wide`);
+    const extra = await page.locator('#art [data-term="5"] .extra-tile').first().boundingBox();
+    assert.ok(Math.abs(extra.width - crystal.width) <= crystal.width * 0.1, `extra crystals ${extra.width.toFixed(1)}px vs ${crystal.width.toFixed(1)}px`);
     await shot(page, '12-squares-predict');
     await predictAll(page, { shotPrefix: '13-squares' });
     await shot(page, '14-squares-done');
@@ -222,6 +227,46 @@ describe('Frost Patterns page', () => {
     await page.press('#rule-text', 'Enter');
     await page.waitForSelector('#predict:not([hidden])');
     await shot(page, '15-squares-write');
+    await page.close();
+  });
+
+  it('help when stuck: "Show me" appears after both hints, gives the working, and the far jump offers a fresh pattern', async () => {
+    const page = await open();
+    await page.click('#grow');
+    await page.waitForSelector('#predict:not([hidden])');
+    assert.equal(await page.isVisible('#show-me'), false, 'no Show me before the hints');
+    await page.click('#hint'); await page.click('#hint');
+    assert.equal(await page.isVisible('#show-me'), true);
+    await page.click('#show-me');
+    await page.waitForFunction(() => window.frostPatterns.forge().next === 1);
+    assert.equal(await page.textContent('#steps li:first-child b'), 'shown');
+    assert.match(await page.textContent('#trail'), /=/);
+    for (let i = 1; i < 3; i++) {
+      const f = await forge(page);
+      await page.fill('#guess', String(f.answers[i]));
+      await page.click('#reveal');
+      await page.waitForFunction(k => window.frostPatterns.forge().next === k, i + 1);
+    }
+    await page.click('#hint'); await page.click('#hint'); await page.click('#show-me');
+    await page.waitForSelector('#done:not([hidden])');
+    assert.equal(await page.isVisible('#fresh'), true);
+    assert.match(await page.textContent('#done'), /one just like it/i);
+    assert.equal(await page.isEnabled('#modes button[data-mode=fill]'), false, 'a shown far jump does not unlock');
+    await shot(page, '16-show-me-done');
+    await page.click('#fresh');
+    await page.waitForSelector('#predict:not([hidden])');
+    const f = await forge(page);
+    assert.equal(f.mode, 'dials');
+    assert.deepEqual(f.targets.slice(0, 3), [6, 7, 10]);
+    assert.equal(await page.locator('#art [data-term]').count(), 5);
+    await page.close();
+  });
+
+  it('the first game-made pattern of a kind is gentle', async () => {
+    const page = await open('?checks&seed=4&unlock');
+    await page.click('#modes button[data-mode=fill]');
+    const f = await forge(page);
+    assert.ok(f.start >= 1 && f.start <= 10 && f.step >= 2 && f.step <= 5, `start ${f.start}, step ${f.step}`);
     await page.close();
   });
 

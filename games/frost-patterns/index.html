@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#e8f4fc" />
-    <meta name="description" content="Frost Patterns: forge your own number pattern, watch it grow as icicles, then predict terms near and far." />
-    <title>Frost Patterns · Snowday Arcade</title>
+    <meta name="description" content="Frost: make your own number pattern, watch it grow in ice, then predict terms near and far." />
+    <title>Frost · Snowday Arcade</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap" />
@@ -13,7 +13,7 @@
   </head>
   <body>
     <main>
-      <header class="title-row"><h1>Frost Patterns</h1><a href="/" class="arcade-link">← All games</a></header>
+      <header class="title-row"><h1>Frost</h1><a href="/" class="arcade-link">← All games</a></header>
       <section class="layout">
         <div class="window">
           <svg id="art" viewBox="0 0 760 650" role="img" aria-labelledby="art-text"></svg>
@@ -21,7 +21,7 @@
         </div>
 
         <section id="forge" class="card" aria-labelledby="forge-title">
-          <p class="eyebrow" id="forge-title">FROST</p>
+          <p class="eyebrow" id="forge-title">PATTERNS</p>
           <div id="kinds" class="chips" role="group" aria-label="Kind of pattern">
             <button type="button" data-kind="adding" aria-pressed="true">Adding</button>
             <button type="button" data-kind="repeating" aria-pressed="false">Repeating</button>
@@ -30,7 +30,7 @@
             <button type="button" data-kind="doubling" disabled title="Coming soon">Doubling</button>
           </div>
           <div id="modes" class="modes" role="group" aria-label="How to make the pattern">
-            <button type="button" data-mode="dials">Dials</button>
+            <button type="button" data-mode="dials">Make your own</button>
             <button type="button" data-mode="fill">Fill in the rule</button>
             <button type="button" data-mode="write">Write the rule</button>
           </div>
@@ -38,7 +38,7 @@
           <div id="make" class="panel">
             <div id="dials" class="panel">
               <div id="adding-dials" class="panel">
-                <p class="lead">Set the dials to make your own icicle pattern.</p>
+                <p class="lead">Choose where your icicles start and how much they grow each time.</p>
                 <div class="dial-row"><span>Start at</span>
                   <span class="dial"><button type="button" id="start-down" aria-label="Start lower">−</button><output id="start-value"></output><button type="button" id="start-up" aria-label="Start higher">+</button></span></div>
                 <div class="dial-row"><span>Each step add</span>
@@ -52,7 +52,7 @@
                   <span class="dial"><button type="button" id="extra-down" aria-label="Fewer extra tiles">−</button><output id="extra-value"></output><button type="button" id="extra-up" aria-label="More extra tiles">+</button></span></div>
               </div>
               <div id="repeat-dials" class="panel">
-                <p class="lead">Tap digits to build the block that repeats (2 to 8 crystals).</p>
+                <p class="lead">Tap digits to make the part that repeats (2 to 8 digits).</p>
                 <div id="block-keys" class="keypad">
                   <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button>
                   <button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="0">0</button>
@@ -71,7 +71,7 @@
                 <span>term n =</span>
                 <input id="blank-a" inputmode="numeric" aria-label="Number in front of n" />
                 <span>n +</span>
-                <input id="blank-b" inputmode="numeric" aria-label="Number added (can be negative)" />
+                <input id="blank-b" inputmode="numeric" placeholder="0" aria-label="Number added (can be negative; leave empty if nothing is added)" />
               </div>
               <div id="write" class="panel">
                 <div class="rule-box fill-row"><span id="write-label">term n =</span><input id="rule-text" aria-label="Your rule for term n" placeholder="like 5n + 2" RULECHECK__="false" /></div>
@@ -88,16 +88,16 @@
               <label id="ask" for="guess" class="ask"></label>
               <div class="answer-row"><input id="guess" inputmode="numeric" /><button type="submit" id="reveal" class="primary">Reveal</button></div>
             </form>
-            <div class="hint-row"><button type="button" id="hint" class="quiet">Melt a hint</button><p id="hint-text" class="hint-text" hidden></p></div>
+            <div class="hint-row"><button type="button" id="hint" class="quiet">Melt a hint</button><p id="hint-text" class="hint-text" hidden></p><button type="button" id="show-me" hidden>✦ Show me</button></div>
           </div>
 
           <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
           <ul id="trail" class="trail" aria-label="Your working"></ul>
 
           <div id="done" class="panel" hidden>
-            <h2>Pattern complete ✦</h2>
+            <h2 id="done-title">Pattern complete ✦</h2>
             <p id="done-text"></p>
-            <div class="actions"><button type="button" id="again" class="primary">Make another</button><button type="button" id="next-mode" hidden></button></div>
+            <div class="actions"><button type="button" id="fresh" class="primary" hidden>Try a fresh pattern ✦</button><button type="button" id="again" class="primary">Make another</button><button type="button" id="next-mode" hidden></button></div>
           </div>
         </section>
       </section>

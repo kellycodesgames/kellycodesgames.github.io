@@ -3,29 +3,36 @@ import { sameRule } from './expr.js';
 import { termAt, nthFormula, formatFormula, parseAnswer, parseFormula, cycleSpot, cycleItems, sup } from './rules.js';
 
 export const MODES = ['dials', 'fill', 'write'];
-export const MODE_LABELS = { dials: 'Dials', fill: 'Fill in the rule', write: 'Write the rule' };
+export const MODE_LABELS = { dials: 'Make your own', fill: 'Fill in the rule', write: 'Write the rule' };
 export const DIAL_LIMITS = { start: { min: -20, max: 50 }, step: { min: -12, max: 12 }, side: { min: 1, max: 6 }, extra: { min: 0, max: 12 } };
 
 const int = (random, lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
+const pick = (random, list) => list[Math.floor(random() * list.length)];
 const signed = (x, first = false) => (x < 0 ? `${first ? '' : ' '}− ${Math.abs(x)}` : `${first ? '' : ' '}+ ${x}`);
 const clamp = (v, { min, max }) => Math.min(max, Math.max(min, v));
 
-export function createForge({ kind = 'adding', mode = 'dials', random = Math.random } = {}) {
-  if (kind === 'repeating') return createRepeating(mode, random);
-  if (kind === 'squares') return createSquares(mode, random);
+// made: the game picks the numbers (even in Dials). gentle: small, friendly numbers for a first pattern.
+export function createForge({ kind = 'adding', mode = 'dials', random = Math.random, made = false, gentle = false } = {}) {
+  if (kind === 'repeating') return createRepeating(mode, random, { made, gentle });
+  if (kind === 'squares') return createSquares(mode, random, { made, gentle });
   const f = {
-    kind, mode, stage: 'make', next: 0, revealed: [], start: 3, step: 4,
-    targets: [6, 7, int(random, 10, 15), int(random, 30, 100)],
+    kind, mode, stage: 'make', next: 0, revealed: [], shownSteps: [], start: 3, step: 4,
+    targets: [6, 7, 10, pick(random, [20, 50, 100])],
     pattern() { return { kind: 'arith', first: this.start, step: this.step }; },
     terms(n) { return termAt(this.pattern(), n); },
     shown() { return [1, 2, 3, 4, 5].map(n => this.terms(n)); },
     formula() { return nthFormula(this.pattern()); },
     ruleText() { return `term n = ${formatFormula(this.formula())}`; },
   };
-  if (mode !== 'dials') {
-    const down = random() < 0.3;
+  if (gentle) {
+    f.step = int(random, 2, 5);
+    f.start = random() < 0.3 ? f.step : int(random, 1, 10);
+  } else if (mode !== 'dials' || made) {
+    const r = random();
+    const down = r < 0.25;
     f.step = down ? -int(random, 3, 9) : int(random, 3, 12);
-    f.start = down ? int(random, 40, 90) : int(random, -10, 30);
+    // Some patterns have nothing added (term n = 4n): they start at the step.
+    f.start = down ? int(random, 40, 90) : r < 0.5 ? f.step : int(random, -10, 30);
   }
   return f;
 }
@@ -40,13 +47,13 @@ export function setDial(f, key, value) {
 export function castDials(f) {
   if (f.mode !== 'dials' || f.stage !== 'make') return { ok: false, message: '' };
   if (f.kind === 'repeating') {
-    if (f.block.length < 2) return { ok: false, message: 'Add at least 2 crystals to your block.' };
+    if (f.block.length < 2) return { ok: false, message: 'Add at least 2 digits.' };
     const typed = f.block.join('');
     f.block = shortestBlock(f.block);
     f.setup();
     f.stage = 'predict';
     const shorter = f.block.join('') !== typed;
-    return { ok: true, message: shorter ? `${typed} is really ${f.block.join('')} repeating, so your block is ${f.block.join('')}.` : '' };
+    return { ok: true, message: shorter ? `${typed} is really ${f.block.join('')} repeating, so the repeating part is ${f.block.join('')}.` : '' };
   }
   f.stage = 'predict';
   return { ok: true, message: '' };
@@ -58,7 +65,9 @@ export function castRule(f, typed) {
   if (f.kind === 'squares') return castSquaresRule(f, typed);
   const want = f.formula();
   let ok = false;
-  if (f.mode === 'fill') ok = parseAnswer(typed.a) === want.a && parseAnswer(typed.b) === want.b;
+  // An empty second blank means nothing is added (term n = 4n).
+  const b = String(typed.b ?? '').trim() === '' ? 0 : parseAnswer(typed.b);
+  if (f.mode === 'fill') ok = parseAnswer(typed.a) === want.a && b === want.b;
   if (f.mode === 'write') {
     const got = parseFormula(typed.text);
     ok = !!got && got.a === want.a && got.b === want.b;
@@ -115,6 +124,22 @@ export function predict(f, text) {
   return { correct: true, message: `Yes! Term ${n} is ${f.terms(n)}.`, explain };
 }
 
+// "Show me": give the answer and the working for the current step, then move on.
+export function showAnswer(f) {
+  if (f.stage !== 'predict') return null;
+  const n = f.targets[f.next];
+  const answer = f.terms(n);
+  const explain = explainTarget(f, f.next);
+  f.shownSteps.push(n);
+  f.revealed.push(n);
+  f.next += 1;
+  if (f.next === f.targets.length) f.stage = 'done';
+  return { answer, explain };
+}
+
+// Solving the far jump yourself (not shown) unlocks the next way of making a pattern.
+export const earnedUnlock = f => f.stage === 'done' && !f.shownSteps.includes(f.targets[3]);
+
 // ---- Which ways of making a pattern are open ----
 // Each kind of pattern unlocks separately.
 export const createProgress = ({ all = false } = {}) => ({ done: new Set(), all });
@@ -141,19 +166,31 @@ export function shortestBlock(items) {
   return items;
 }
 
-function createRepeating(mode, random) {
+function createRepeating(mode, random, { made, gentle }) {
   const f = {
-    kind: 'repeating', mode, stage: 'make', next: 0, revealed: [], block: [], source: 'own', label: '',
+    kind: 'repeating', mode, stage: 'make', next: 0, revealed: [], shownSteps: [], block: [], source: 'own', label: '',
     terms(n) { return this.block[cycleSpot(n, this.block.length).spot - 1]; },
     shownCount() { return Math.min(12, Math.max(5, this.block.length + 2)); },
     shown() { return Array.from({ length: this.shownCount() }, (_, i) => this.terms(i + 1)); },
-    ruleText() { return `block ${this.block.join('')} · repeats every ${this.block.length}`; },
+    ruleText() { return `${this.block.join('')} repeats every ${this.block.length} terms`; },
     setup() {
       const c = this.shownCount();
-      this.targets = [c + 1, c + 2, Math.max(c + 3, int(random, 15, 25)), int(random, 50, 200)];
+      // Round jumps: term 10 (or 20 if the shown terms already reach 10), then term 50 or 100.
+      this.targets = [c + 1, c + 2, c + 2 < 10 ? 10 : 20, pick(random, [50, 100])];
     },
   };
-  if (mode !== 'dials') {
+  if (gentle) {
+    const r = random();
+    if (r < 0.5) {
+      const [frac, digits] = pick(random, DECIMALS.filter(([, d]) => d.length <= 3));
+      Object.assign(f, { source: 'decimal', block: digits.split(''), label: `${frac} as a decimal`, unit: 'digit after the decimal point' });
+    } else if (r < 0.75) {
+      const base = pick(random, [4, 9]);
+      Object.assign(f, { source: 'powers', block: cycleItems({ kind: 'power-ones', base }).map(String), label: `Ones digits of ${base}¹, ${base}², ${base}³, …`, base });
+    } else {
+      Object.assign(f, { source: 'word', block: 'ICE'.split(''), label: 'ICEICEICE…' });
+    }
+  } else if (mode !== 'dials' || made) {
     const r = random();
     if (r < 0.45) {
       const [frac, digits] = DECIMALS[Math.floor(random() * DECIMALS.length)];
@@ -195,7 +232,7 @@ function explainRepeating(f, i) {
   const L = f.block.length;
   const { laps, leftover, spot } = cycleSpot(n, L);
   const v = f.terms(n);
-  if (i < 2) return `Term ${n} is spot ${spot} of the block: ${v}`;
+  if (i < 2) return `Term ${n} is spot ${spot} of ${f.block.join('')}: ${v}`;
   const what = f.source === 'powers' ? `the ones digit of ${f.base}${sup(n)}` : `term ${n}`;
   return `${n} = ${laps} × ${L} + ${leftover}, so ${what} lands on spot ${spot}: ${v}${leftover === 0 ? ' (a leftover of 0 means the last spot)' : ''}`;
 }
@@ -205,15 +242,16 @@ function repeatingHints(f) {
   const n = f.targets[i];
   const L = f.block.length;
   const { laps, leftover } = cycleSpot(n, L);
-  if (i < 2) return [`The block ${f.block.join('')} repeats every ${L}.`, `Term ${n - L} was ${f.terms(n - L)}, and every ${L} terms it comes round again.`];
-  return [`The block repeats every ${L}. Count whole laps of ${L}.`, `${n} ÷ ${L} = ${laps} laps with ${leftover} left over.`];
+  if (i < 2) return [`The part ${f.block.join('')} repeats every ${L} terms.`, `Term ${n - L} was ${f.terms(n - L)}, and every ${L} terms it comes round again.`];
+  return [`${f.block.join('')} repeats every ${L} terms. Count whole laps of ${L}.`, `${n} ÷ ${L} = ${laps} laps with ${leftover} left over.`];
 }
 
 // ---------- Squares: figure n is a square (n + d) by (n + d), plus some extra tiles ----------
-function createSquares(mode, random) {
+function createSquares(mode, random, { made, gentle }) {
   const f = {
-    kind: 'squares', mode, stage: 'make', next: 0, revealed: [], side: 1, extra: 0,
-    targets: [6, 7, int(random, 10, 15), int(random, 20, 60)],
+    kind: 'squares', mode, stage: 'make', next: 0, revealed: [], shownSteps: [], side: 1, extra: 0,
+    // Far jumps stay small enough to square by hand (at most 35² with the biggest dials).
+    targets: [6, 7, 10, pick(random, [20, 30])],
     sideOf(n) { return n + this.side - 1; },
     terms(n) { return this.sideOf(n) ** 2 + this.extra; },
     shown() { return [1, 2, 3, 4, 5].map(n => this.terms(n)); },
@@ -222,7 +260,9 @@ function createSquares(mode, random) {
       return `term n = ${d === 0 ? 'n²' : `(n + ${d})²`}${this.extra ? ` + ${this.extra}` : ''}`;
     },
   };
-  if (mode !== 'dials') {
+  if (gentle) {
+    f.extra = int(random, 0, 3);
+  } else if (mode !== 'dials' || made) {
     const r = random();
     f.side = r < 0.3 ? 1 : int(random, 2, 4);
     f.extra = r < 0.6 ? 0 : int(random, 1, 9);

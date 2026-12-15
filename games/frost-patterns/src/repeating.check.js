@@ -9,12 +9,12 @@ const make = (mode, seed = 1) => createForge({ kind: 'repeating', mode, random: 
 const answerNow = f => String(f.terms(f.targets[f.next]));
 
 describe('repeating, dials: the student builds the block', () => {
-  it('shows the rule as the block and how often it repeats', () => {
+  it('shows the rule as the repeating part and how often it repeats', () => {
     const f = make('dials');
     setBlock(f, '142857');
-    assert.equal(f.ruleText(), 'block 142857 · repeats every 6');
+    assert.equal(f.ruleText(), '142857 repeats every 6 terms');
   });
-  it('shows the block twice (and a bit), then asks for the next two, a jump and a far jump', () => {
+  it('shows the block twice (and a bit), then asks for the next two, a round jump and a round far jump', () => {
     for (let s = 1; s < 20; s++) {
       const f = make('dials', s);
       setBlock(f, '142857');
@@ -22,10 +22,15 @@ describe('repeating, dials: the student builds the block', () => {
       assert.equal(f.shown().length, 8);
       assert.deepEqual(f.shown(), ['1', '4', '2', '8', '5', '7', '1', '4']);
       const [a, b, jump, far] = f.targets;
-      assert.deepEqual([a, b], [9, 10]);
-      assert.ok(jump >= 15 && jump <= 25, `jump ${jump}`);
-      assert.ok(far >= 50 && far <= 200, `far ${far}`);
+      assert.deepEqual([a, b, jump], [9, 10, 20], 'jump to a round term past the ones shown');
+      assert.ok([50, 100].includes(far), `far ${far}`);
     }
+  });
+  it('jumps to term 10 when the block is short enough', () => {
+    const f = make('dials');
+    setBlock(f, '45');
+    castDials(f);
+    assert.deepEqual(f.targets.slice(0, 3), [6, 7, 10]);
   });
   it('needs at least 2 crystals, and shortens a block that repeats inside itself', () => {
     const f = make('dials');
@@ -36,7 +41,7 @@ describe('repeating, dials: the student builds the block', () => {
     const r = castDials(f);
     assert.equal(r.ok, true);
     assert.match(r.message, /35/);
-    assert.equal(f.ruleText(), 'block 35 · repeats every 2');
+    assert.equal(f.ruleText(), '35 repeats every 2 terms');
   });
   it('keeps only digits, at most 8', () => {
     const f = make('dials');
@@ -57,7 +62,15 @@ describe('repeating: predicting the far terms', () => {
     assert.match(last.explain, new RegExp(`${far} = ${laps} × 6 \\+ ${left}`));
     assert.match(last.explain, new RegExp(`spot ${spot}`));
   });
-  it('the far-jump hint says to divide by the block length', () => {
+  it('hints and working never use the word "block"', () => {
+    const f = make('dials', 3);
+    setBlock(f, '142857');
+    castDials(f);
+    const words = [];
+    while (f.stage === 'predict') { words.push(hintFor(f, 0), hintFor(f, 1)); words.push(predict(f, answerNow(f)).explain); }
+    for (const w of words) assert.doesNotMatch(w, /block/i, w);
+  });
+  it('the far-jump hint says to divide by the length of the repeating part', () => {
     const f = make('dials', 3);
     setBlock(f, '142857');
     castDials(f);
