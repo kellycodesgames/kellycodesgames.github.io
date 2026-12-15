@@ -49,6 +49,15 @@ export const games = [
     status: 'Prototype · work in progress',
   },
   {
+    id: 'choreo',
+    title: 'Choreo',
+    description: 'Set a skater spinning, then predict which way they face after spin 50.',
+    href: '/games/choreo/',
+    cover: new URL('./choreo/assets/choreo-cover.svg', import.meta.url).href,
+    skills: ['Repeating patterns', 'Remainders', 'Fractions of a turn'],
+    status: 'Prototype · Spins only',
+  },
+  {
     id: 'cozy-bakeshop',
     title: 'Cozy Bakeshop',
     description: 'Run a winter bakery shift: orders, the register and holiday cookies.',

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 480" role="img" aria-labelledby="name">
+<title id="name">Choreo: a figure skater on a rink seen from above, spinning a quarter turn each time; arrows show spins 1 to 4 facing E, S, W and N, with a close-up of the skater spinning</title>
+<style>
+svg{--ink:#1b2f57;--ink-soft:#4a6a9c;--accent:#2a4f8f;--ice:#9fc6ea;--frost:#cfe3f4;--gold:#e7b740}
+text{font-family:Verdana,'DejaVu Sans',sans-serif}
+.boards { stroke: var(--ice); stroke-width: 5; }
+.red-line { stroke: #e9a0a0; stroke-width: 3; opacity: .8; }
+.blue-line { stroke: var(--ice); stroke-width: 4; opacity: .6; }
+.compass-ring { fill: none; stroke: #c4dcf2; stroke-width: 2; }
+.dir { font-size: 20px; font-weight: 700; fill: var(--accent); text-anchor: middle; }
+.dir.dim { fill: #b9d4ee; font-size: 15px; }
+.start-dot { fill: #fff; stroke: var(--accent); stroke-width: 2; }
+.ghost-arrow { stroke: var(--ice); stroke-width: 5; stroke-linecap: round; }
+.ghost-label { font-size: 14px; font-weight: 700; fill: var(--ink-soft); text-anchor: middle; paint-order: stroke; stroke: #f4faff; stroke-width: 4px; }
+.shoulders { fill: var(--accent); }
+.head { fill: #f3d9c4; stroke: var(--ink); stroke-width: 2; }
+.facing { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.ice-shadow { fill: #c4dcf2; }
+.swirls path { fill: none; stroke: var(--ice); stroke-width: 3; stroke-linecap: round; opacity: .5; }
+.figure path, .figure circle { stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.arms { fill: none; stroke: #f3d9c4 !important; stroke-width: 9 !important; }
+.face { fill: #f3d9c4; }
+.hair { fill: #5b3a29; stroke: none !important; }
+.leg { fill: none; stroke: #f0cdb4 !important; stroke-width: 10 !important; }
+.leg.trouser { stroke: var(--ink) !important; stroke-width: 13 !important; }
+.bodice { fill: #3f78bd; }
+.skirt { fill: var(--ice); }
+.belt { stroke: var(--gold) !important; stroke-width: 4 !important; }
+.sparkles circle { fill: #fff; stroke: none !important; }
+.boot { fill: #fff; }
+.blade { stroke: #8aa3bf !important; stroke-width: 3 !important; }
+
+.dir{font-size:20px;font-weight:700;fill:#2a4f8f;text-anchor:middle}
+.ghost-label{font-size:14px;font-weight:700;fill:#4a6a9c;text-anchor:middle}
+</style>
+<rect width="760" height="480" fill="#e4f2fc"/>
+
+  <defs><radialGradient id="ice" cx="42%" cy="48%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6e9f8"/></radialGradient></defs>
+  <rect class="boards" x="14" y="14" width="732" height="452" rx="180" fill="url(#ice)"/>
+  <line class="red-line" x1="380" y1="14" x2="380" y2="466"/>
+  <line class="blue-line" x1="220" y1="14" x2="220" y2="466"/>
+  <line class="blue-line" x1="540" y1="14" x2="540" y2="466"/>
+  <g transform="translate(300 245)">
+    <circle class="compass-ring" r="118"/>
+    <text class="dir" x="0" y="-142">N</text><text class="dir dim" x="104.7" y="-98.7">NE</text><text class="dir" x="148" y="6">E</text><text class="dir dim" x="104.7" y="110.7">SE</text><text class="dir" x="0" y="154">S</text><text class="dir dim" x="-104.7" y="110.7">SW</text><text class="dir" x="-148" y="6">W</text><text class="dir dim" x="-104.7" y="-98.7">NW</text>
+    <circle class="start-dot" cx="0" cy="-96" r="6"><title>Start</title></circle>
+    <line class="ghost-arrow" x1="0" y1="0" x2="96" y2="0"/>
+      <text class="ghost-label" x="116" y="5">1</text><line class="ghost-arrow" x1="0" y1="0" x2="0" y2="96"/>
+      <text class="ghost-label" x="0" y="121">2</text><line class="ghost-arrow" x1="0" y1="0" x2="-96" y2="0"/>
+      <text class="ghost-label" x="-116" y="5">3</text><line class="ghost-arrow" x1="0" y1="0" x2="0" y2="-96"/>
+      <text class="ghost-label" x="0" y="-111">4</text>
+    <g id="skater-turn" class="skater-turn">
+      <ellipse rx="34" ry="12" class="shoulders"/>
+      <circle r="13" class="head"/>
+      <path class="facing" d="M0 -16 L0 -76 M-10 -63 L0 -80 L10 -63"/>
+    </g>
+  </g>
+<g transform="translate(548 40)">
+  <rect width="190" height="300" rx="18" fill="#ffffffe8" stroke="#c9def1" stroke-width="4"/>
+  <svg x="0" y="6" width="190" height="289" viewBox="0 0 250 380">
+  <ellipse class="ice-shadow" cx="125" cy="352" rx="80" ry="14"/>
+  <g class="swirls"><path d="M40 170 A 90 30 0 0 0 210 170"/><path d="M60 250 A 70 22 0 0 0 190 250"/></g>
+  <g class="figure">
+    <path class="arms" d="M104 132 C 80 100, 92 52, 125 46 C 158 52, 170 100, 146 132"/>
+    <circle class="face" cx="125" cy="96" r="17"/>
+    <path class="hair" d="M108 92 C 108 74, 142 74, 142 92 C 136 84, 116 84, 108 92Z"/>
+    <path class="leg" d="M134 208 L132 260 L114 296"/><path class="leg" d="M118 208 L118 330"/><path class="bodice" d="M110 116 L140 116 L144 170 L106 170 Z"/><path class="skirt" d="M106 168 L144 168 L172 206 C 150 214, 100 214, 78 206 Z"/>
+    <g class="sparkles"><circle cx="118" cy="132" r="2"/><circle cx="130" cy="146" r="2"/><circle cx="122" cy="160" r="2"/></g>
+    <path class="boot" d="M110 322 h16 v20 h-20 z"/><path class="blade" d="M100 348 h32"/>
+    <path class="boot" d="M106 290 l14 6 l-6 16 l-16 -4 z"/>
+  </g></svg>
+</g>
+</svg>

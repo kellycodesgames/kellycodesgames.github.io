@@ -1,0 +1,49 @@
+# Choreo
+
+A figure skater on a rink, seen from above, with a close-up of the skater in the corner. The student sets how far each spin turns and which way the skater starts, presses **Skate it!**, and watches spins 1–4. Then they predict which way the skater faces after spins 5, 6, 10 and one far spin (20, 50 or 100), tapping a compass. Calm practice: no clock.
+
+Only **Spins** is built so far. Twizzles, Jumps and Pairs are shown as "coming soon" buttons.
+
+## Spin levels
+
+Spins always turn clockwise. Each level opens when the student predicts the far spin of the level before without using **Show me**.
+
+| Level | Turns | Compass |
+|---|---|---|
+| Level 1 | Quarter turns (1/4) | N, E, S, W only |
+| Level 2 | Three-quarter turns (3/4), "the long way round" | N, E, S, W only |
+| Level 3 | Eighths: 1/8, 3/8, 5/8, 7/8 | All 8 directions |
+| Level 4 | More than a full turn: 1¼, 1⅜, 1⅝, 1¾ (the extra full turn changes nothing) | All 8 directions |
+
+Help: two hints, then **Show me**. For far spins the hints say how often the skater faces the start again (for example every 8 spins), then that spin 50 is 6 full cycles of 8 plus 2, so it faces the same way as spin 2.
+
+**Costume:** dress, or trousers and a shirt. Only the clothes change.
+
+## Files
+
+- `src/spins.js` – spin math: which way the skater faces, how often it repeats, levels, unlocking
+- `src/round.js` – one round: set the spin, skate it, predict, hints, Show me (no page code)
+- `src/art.js` – the rink from above and the close-up skater (SVG)
+- `src/main.js` – connects the page controls
+- `assets/choreo-cover.svg` – catalog cover, rebuilt from the game's drawing code by `node games/choreo/scripts/make-cover.mjs`
+
+## Checks
+
+```sh
+# Logic and catalog (Node's built-in test runner; no install needed)
+node --test games/choreo/src/*.check.js games/choreo/checks/catalog.check.mjs
+
+# Browser checks (needs Playwright installed globally, like Frost's checks)
+NODE_PATH="$(npm root -g)" node --test games/choreo/checks/browser.check.mjs
+```
+
+Add `?seed=3` to the page address for a repeatable far spin, and `&unlock` to open every level.
+
+## Planned
+
+- Twizzles (adding patterns: where twizzle n lands), Jumps (running totals of turns: triangle numbers), Pairs (one skater lifts every 4 moves, the other every 6: when do they line up?).
+- "Fill in the rule" and "Write the rule" ways to play, like Frost.
+
+## Known gaps
+
+- Not yet checked: `npm test`, `npm run build`, real phones, screen readers, Safari and Firefox.

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e8f4fc" />
+    <meta name="description" content="Choreo: set a skater's spin, watch the program, then predict which way the skater faces many spins later." />
+    <title>Choreo · Snowday Arcade</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header class="title-row"><h1>Choreo</h1><a href="/" class="arcade-link">← All games</a></header>
+      <section class="layout">
+        <div class="stage">
+          <div class="rink-wrap">
+            <svg id="rink" viewBox="0 0 760 480" role="img" aria-labelledby="rink-text"></svg>
+            <figure id="closeup" class="closeup" data-costume="dress">
+              <figcaption class="closeup-title">Close-up</figcaption>
+              <svg id="closeup-art" viewBox="0 0 250 380" aria-hidden="true"></svg>
+              <p id="closeup-text" class="closeup-text"></p>
+            </figure>
+          </div>
+          <div class="program-wrap">
+            <p class="eyebrow" id="program-title">PROGRAM</p>
+            <ol id="program" class="program" aria-labelledby="program-title"></ol>
+          </div>
+          <p id="rink-text" class="sr-only" aria-live="polite"></p>
+        </div>
+
+        <section id="controls" class="card" aria-label="Controls">
+          <p class="eyebrow">MOVES</p>
+          <div id="moves" class="chips" role="group" aria-label="Move">
+            <button type="button" data-move="spins" aria-pressed="true">Spins</button>
+            <button type="button" data-move="twizzles" disabled title="Coming soon">Twizzles</button>
+            <button type="button" data-move="jumps" disabled title="Coming soon">Jumps</button>
+            <button type="button" data-move="pairs" disabled title="Coming soon">Pairs</button>
+          </div>
+          <div id="levels" class="levels" role="group" aria-label="Level"></div>
+          <p id="level-name" class="level-name"></p>
+
+          <div id="make" class="panel">
+            <div class="dial-row"><span>Each spin turns</span>
+              <span class="dial"><button type="button" id="turn-down" aria-label="Previous turn size">−</button><output id="turn-value"></output><button type="button" id="turn-up" aria-label="Next turn size">+</button></span></div>
+            <div class="dial-row"><span>Starts facing</span>
+              <span class="dial"><button type="button" id="start-down" aria-label="Previous start direction">−</button><output id="start-value"></output><button type="button" id="start-up" aria-label="Next start direction">+</button></span></div>
+            <p class="small">Spins always turn clockwise.</p>
+            <div class="actions"><button type="button" id="skate" class="primary">Skate it!</button><button type="button" id="surprise">Surprise me</button></div>
+          </div>
+
+          <div id="predict" class="panel" hidden>
+            <ol id="steps" class="steps" aria-label="Spins to predict"></ol>
+            <p id="ask" class="ask"></p>
+            <div id="compass" class="compass" role="group" aria-label="Directions">
+              <button type="button" data-dir="NW">NW</button><button type="button" data-dir="N">N</button><button type="button" data-dir="NE">NE</button>
+              <button type="button" data-dir="W">W</button><span class="compass-mid" aria-hidden="true">⛸</span><button type="button" data-dir="E">E</button>
+              <button type="button" data-dir="SW">SW</button><button type="button" data-dir="S">S</button><button type="button" data-dir="SE">SE</button>
+            </div>
+            <p id="feedback" class="feedback" role="status"></p>
+            <div class="hint-row">
+              <div class="actions"><button type="button" id="hint">Hint</button><button type="button" id="show-me" hidden>Show me</button></div>
+              <p id="hint-text" class="hint-text" hidden></p>
+            </div>
+          </div>
+
+          <div id="done" class="panel" hidden>
+            <h2 id="done-title"></h2>
+            <p id="done-text"></p>
+            <div class="actions"><button type="button" id="next-level" class="primary">Next level</button><button type="button" id="again">Skate another</button></div>
+          </div>
+
+          <div class="costume-box">
+            <p class="eyebrow">COSTUME</p>
+            <div id="costume" class="costume" role="group" aria-label="Costume">
+              <button type="button" data-costume="dress" aria-pressed="true"><svg width="22" height="26" viewBox="0 0 26 30" aria-hidden="true"><path d="M9 2h8l1 10 6 14H2l6-14z" fill="#9fc6ea" stroke="#1b2f57" stroke-width="1.5"/></svg>Dress</button>
+              <button type="button" data-costume="trousers" aria-pressed="false"><svg width="22" height="26" viewBox="0 0 26 30" aria-hidden="true"><path d="M7 2h12l1 12H6z" fill="#3f78bd" stroke="#1b2f57" stroke-width="1.5"/><path d="M7 14h12l-1 14h-4l-1-10-1 10H8z" fill="#1b2f57"/></svg>Trousers</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
