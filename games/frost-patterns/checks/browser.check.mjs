@@ -270,6 +270,69 @@ describe('Frost page', () => {
     await page.close();
   });
 
+  it('triangles, make your own: rows and extras set the rule; star snowflakes with the newest row glowing', async () => {
+    const page = await open();
+    await page.click('#kinds button[data-kind=triangles]');
+    assert.equal(await page.getAttribute('#kinds button[data-kind=triangles]', 'aria-pressed'), 'true');
+    await page.click('#side-up'); await page.click('#side-up');
+    await page.click('#extra-up'); await page.click('#extra-up');
+    assert.equal(await page.textContent('#side-value'), '3 rows');
+    assert.equal(await page.textContent('#rule'), 'term n = (n + 2)(n + 3) ÷ 2 + 2');
+    await page.click('#grow');
+    await page.waitForSelector('#predict:not([hidden])');
+    assert.equal(await page.locator('#art [data-term="5"] .flake').count(), 28, 'figure 5 has 7 rows: 28 snowflakes');
+    assert.equal(await page.locator('#art [data-term="5"] .flake.new-layer').count(), 7, 'its newest row glows');
+    assert.equal(await page.locator('#art [data-term="5"] .extra-tile').count(), 2);
+    assert.equal(await page.locator('#art [data-ghost]').count(), 1);
+    await shot(page, '17-triangles-predict');
+    for (let i = 0; i < 3; i++) {
+      const f = await forge(page);
+      await page.fill('#guess', String(f.answers[i]));
+      await page.click('#reveal');
+      await page.waitForFunction(k => window.frostPatterns.forge().next === k, i + 1);
+    }
+    await page.click('#hint'); await page.click('#hint');
+    assert.equal(await page.locator('#art [data-hint-picture]').count(), 1, 'the second far-jump hint shows two copies making a rectangle');
+    await shot(page, '18-triangles-hint');
+    const f = await forge(page);
+    await page.fill('#guess', String(f.answers[3]));
+    await page.click('#reveal');
+    await page.waitForSelector('#done:not([hidden])');
+    await shot(page, '19-triangles-done');
+    assert.doesNotMatch(await page.textContent('body'), /spell|\bblock\b|\bdials?\b/i);
+    await page.close();
+  });
+
+  it('triangles, fill and write: three blanks, or a typed rule with the on-screen keys', async () => {
+    const page = await open('?checks&seed=4&unlock');
+    await page.click('#kinds button[data-kind=triangles]');
+    await page.click('#modes button[data-mode=fill]');
+    let f = await forge(page);
+    const d = f.side - 1;
+    await page.fill('#blank-td', String(d));
+    await page.fill('#blank-te', String(d + 1));
+    await page.fill('#blank-tc', String(f.extra));
+    await page.click('#check-rule');
+    await page.waitForSelector('#predict:not([hidden])');
+    await shot(page, '20-triangles-fill');
+    await page.click('#modes button[data-mode=write]');
+    f = await forge(page);
+    const d2 = f.side - 1;
+    assert.equal(await page.isVisible('#rule-keys button[data-key="÷"]'), true);
+    await page.type('#rule-text', 'n');
+    await page.click('#rule-keys button[data-key="("]');
+    await page.type('#rule-text', 'n + 1');
+    await page.click('#rule-keys button[data-key=")"]');
+    await page.click('#rule-keys button[data-key="÷"]');
+    await page.type('#rule-text', '2');
+    if (d2 !== 0 || f.extra !== 0) {
+      await page.fill('#rule-text', `(n + ${d2})(n + ${d2 + 1}) ÷ 2 + ${f.extra}`);
+    }
+    await page.press('#rule-text', 'Enter');
+    await page.waitForSelector('#predict:not([hidden])');
+    await page.close();
+  });
+
   it('fits a phone screen without sideways scrolling', async () => {
     const page = await open('?checks&seed=4', { viewport: { width: 390, height: 844 } });
     await page.click('#grow');

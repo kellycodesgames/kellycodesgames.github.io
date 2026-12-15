@@ -26,7 +26,7 @@
             <button type="button" data-kind="adding" aria-pressed="true">Adding</button>
             <button type="button" data-kind="repeating" aria-pressed="false">Repeating</button>
             <button type="button" data-kind="squares" aria-pressed="false">Squares</button>
-            <button type="button" data-kind="triangles" disabled title="Coming soon">Triangles</button>
+            <button type="button" data-kind="triangles" aria-pressed="false">Triangles</button>
             <button type="button" data-kind="doubling" disabled title="Coming soon">Doubling</button>
           </div>
           <div id="modes" class="modes" role="group" aria-label="How to make the pattern">
@@ -45,10 +45,10 @@
                   <span class="dial"><button type="button" id="step-down" aria-label="Add less each step">−</button><output id="step-value"></output><button type="button" id="step-up" aria-label="Add more each step">+</button></span></div>
               </div>
               <div id="square-dials" class="panel">
-                <p class="lead">Make square figures from frost tiles. Each figure is one tile wider than the last.</p>
-                <div class="dial-row"><span>Figure 1 is</span>
+                <p class="lead" id="shape-lead">Make square figures from frost tiles. Each figure is one tile wider than the last.</p>
+                <div class="dial-row"><span id="side-label">Figure 1 is</span>
                   <span class="dial"><button type="button" id="side-down" aria-label="Smaller first square">−</button><output id="side-value"></output><button type="button" id="side-up" aria-label="Bigger first square">+</button></span></div>
-                <div class="dial-row"><span>Extra tiles</span>
+                <div class="dial-row"><span id="extra-label">Extra tiles</span>
                   <span class="dial"><button type="button" id="extra-down" aria-label="Fewer extra tiles">−</button><output id="extra-value"></output><button type="button" id="extra-up" aria-label="More extra tiles">+</button></span></div>
               </div>
               <div id="repeat-dials" class="panel">
@@ -66,6 +66,7 @@
             <form id="rule-form" class="panel" autocomplete="off" hidden>
               <p class="lead" id="rule-lead"></p>
               <div id="fill-every" class="rule-box fill-row"><span>repeats every</span><input id="blank-every" inputmode="numeric" aria-label="How many terms before it repeats" /><span>terms</span></div>
+              <div id="fill-triangle" class="rule-box fill-row"><span>term n = (n +</span><input id="blank-td" inputmode="numeric" aria-label="First number added to n" /><span>)(n +</span><input id="blank-te" inputmode="numeric" aria-label="Second number added to n" /><span>) ÷ 2 +</span><input id="blank-tc" inputmode="numeric" placeholder="0" aria-label="Extra crystals (leave empty if none)" /></div>
               <div id="fill-square" class="rule-box fill-row"><span>term n = (n +</span><input id="blank-d" inputmode="numeric" aria-label="Number added to n inside the square" /><span>)² +</span><input id="blank-c" inputmode="numeric" aria-label="Extra tiles" /></div>
               <div id="fill" class="rule-box fill-row">
                 <span>term n =</span>
@@ -75,7 +76,7 @@
               </div>
               <div id="write" class="panel">
                 <div class="rule-box fill-row"><span id="write-label">term n =</span><input id="rule-text" aria-label="Your rule for term n" placeholder="like 5n + 2" RULECHECK__="false" /></div>
-                <div id="rule-keys" class="keys"><button type="button" data-key="n">n</button><button type="button" data-key="+">+</button><button type="button" data-key="−">−</button><button type="button" data-key="²" data-for="squares">²</button><button type="button" data-key="(" data-for="squares">(</button><button type="button" data-key=")" data-for="squares">)</button></div>
+                <div id="rule-keys" class="keys"><button type="button" data-key="n">n</button><button type="button" data-key="+">+</button><button type="button" data-key="−">−</button><button type="button" data-key="²" data-for="squares">²</button><button type="button" data-key="(" data-for="squares triangles">(</button><button type="button" data-key=")" data-for="squares triangles">)</button><button type="button" data-key="÷" data-for="triangles">÷</button></div>
               </div>
               <button type="submit" id="check-rule" class="primary">Check the rule ✦</button>
             </form>

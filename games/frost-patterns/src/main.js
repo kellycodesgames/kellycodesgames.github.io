@@ -8,7 +8,7 @@ import { sup } from './rules.js';
 
 const $ = id => document.getElementById(id);
 const el = Object.fromEntries([
-  'art', 'art-text', 'kinds', 'modes', 'make', 'dials', 'adding-dials', 'repeat-dials', 'square-dials', 'side-value', 'extra-value', 'fill-square', 'blank-d', 'blank-c', 'start-value', 'step-value',
+  'art', 'art-text', 'kinds', 'modes', 'make', 'dials', 'adding-dials', 'repeat-dials', 'square-dials', 'side-value', 'extra-value', 'fill-square', 'blank-d', 'blank-c', 'shape-lead', 'side-label', 'extra-label', 'fill-triangle', 'blank-td', 'blank-te', 'blank-tc', 'start-value', 'step-value',
   'block-keys', 'rule', 'grow', 'rule-form', 'rule-lead', 'fill', 'fill-every', 'blank-every', 'write', 'write-label',
   'blank-a', 'blank-b', 'rule-text', 'rule-keys', 'predict', 'rule-again', 'steps', 'guess-form', 'ask', 'guess',
   'hint', 'hint-text', 'show-me', 'feedback', 'trail', 'done', 'done-title', 'done-text', 'fresh', 'again', 'next-mode',
@@ -22,13 +22,14 @@ const madeBefore = new Set(); // kinds that have had a game-made pattern (the fi
 const pretty = text => String(text).replace(/(^|[\s(])-(\d)/g, '$1−$2');
 
 let f = null, kind = 'adding', hints = 0, showGaps = false;
+const isShape = () => kind === 'squares' || kind === 'triangles';
 const isRepeating = () => kind === 'repeating';
 const everything = n => new Set(Array.from({ length: n }, (_, i) => i + 1));
 
 const phone = matchMedia('(max-width: 600px)');
 function draw(grow = new Set()) {
   el.art.classList.toggle('compact', phone.matches);
-  el.art.innerHTML = drawScene(f, { showGaps, grow, compact: phone.matches });
+  el.art.innerHTML = drawScene(f, { showGaps, grow, compact: phone.matches, hints });
   el.artText.textContent = describeScene(f);
 }
 
@@ -62,22 +63,28 @@ function start(mode, { made = false } = {}) {
   el.dials.hidden = mode !== 'dials';
   el.addingDials.hidden = kind !== 'adding';
   el.repeatDials.hidden = kind !== 'repeating';
-  el.squareDials.hidden = kind !== 'squares';
-  el.grow.textContent = { adding: 'Grow the icicles ✦', repeating: 'Grow the crystals ✦', squares: 'Grow the frost tiles ✦' }[kind];
+  el.squareDials.hidden = !isShape();
+  el.shapeLead.textContent = kind === 'triangles'
+    ? 'Make triangles from star snowflakes. Each figure adds a row one snowflake longer.'
+    : 'Make square figures from frost tiles. Each figure is one tile wider than the last.';
+  el.sideLabel.textContent = kind === 'triangles' ? 'Figure 1 has' : 'Figure 1 is';
+  el.extraLabel.textContent = kind === 'triangles' ? 'Extra snowflakes' : 'Extra tiles';
+  el.grow.textContent = { adding: 'Grow the icicles ✦', repeating: 'Grow the crystals ✦', squares: 'Grow the frost tiles ✦', triangles: 'Grow the snowflakes ✦' }[kind];
   el.ruleForm.hidden = mode === 'dials';
   el.fill.hidden = mode !== 'fill' || kind !== 'adding';
   el.fillEvery.hidden = mode !== 'fill' || kind !== 'repeating';
   el.fillSquare.hidden = mode !== 'fill' || kind !== 'squares';
-  for (const b of el.ruleKeys.querySelectorAll('[data-for]')) b.hidden = b.dataset.for !== kind;
+  el.fillTriangle.hidden = mode !== 'fill' || kind !== 'triangles';
+  for (const b of el.ruleKeys.querySelectorAll('[data-for]')) b.hidden = !b.dataset.for.split(' ').includes(kind);
   el.write.hidden = mode !== 'write';
   el.ruleKeys.hidden = isRepeating();
   el.writeLabel.textContent = isRepeating() ? 'repeating part:' : 'term n =';
-  el.ruleText.placeholder = { adding: 'like 5n + 2', repeating: 'the digits or letters that repeat', squares: 'like (n + 1)² + 4' }[kind];
-  const things = { adding: 'icicles', squares: 'frost tiles' }[kind];
+  el.ruleText.placeholder = { adding: 'like 5n + 2', repeating: 'the digits or letters that repeat', squares: 'like (n + 1)² + 4', triangles: 'like n(n + 1) ÷ 2' }[kind];
+  const things = { adding: 'icicles', squares: 'frost tiles', triangles: 'snowflakes' }[kind];
   el.ruleLead.textContent = isRepeating()
     ? `${f.label}. ${mode === 'fill' ? 'How often does it repeat?' : 'Which part repeats? Type it.'}`
     : mode === 'fill' ? `Which rule makes these ${things}? Fill in the two numbers.` : `Which rule makes these ${things}? Write it using n.`;
-  el.blankA.value = el.blankB.value = el.blankEvery.value = el.blankD.value = el.blankC.value = el.ruleText.value = '';
+  el.blankA.value = el.blankB.value = el.blankEvery.value = el.blankD.value = el.blankC.value = el.blankTd.value = el.blankTe.value = el.blankTc.value = el.ruleText.value = '';
   el.guess.inputMode = isRepeating() && f.source === 'word' ? 'text' : 'numeric';
   renderChoices();
   renderRule();
@@ -94,8 +101,8 @@ function renderRule() {
     el.startValue.textContent = num(f.start);
     el.stepValue.textContent = num(f.step);
   }
-  if (kind === 'squares') {
-    el.sideValue.textContent = `${f.side} × ${f.side}`;
+  if (isShape()) {
+    el.sideValue.textContent = kind === 'triangles' ? `${f.side} ${f.side === 1 ? 'row' : 'rows'}` : `${f.side} × ${f.side}`;
     el.extraValue.textContent = f.extra;
   }
   el.rule.textContent = isRepeating() && !f.block.length ? 'tap digits to start' : pretty(f.ruleText());
@@ -214,7 +221,7 @@ el.grow.addEventListener('click', () => {
 el.ruleForm.addEventListener('submit', e => {
   e.preventDefault();
   const typed = f.mode === 'fill'
-    ? { adding: { a: el.blankA.value, b: el.blankB.value }, repeating: { every: el.blankEvery.value }, squares: { d: el.blankD.value, c: el.blankC.value } }[kind]
+    ? { adding: { a: el.blankA.value, b: el.blankB.value }, repeating: { every: el.blankEvery.value }, squares: { d: el.blankD.value, c: el.blankC.value }, triangles: { d: el.blankTd.value, e: el.blankTe.value, c: el.blankTc.value } }[kind]
     : { text: el.ruleText.value };
   const r = castRule(f, typed);
   say(pretty(r.message), r.correct ? 'good' : 'bad');
@@ -228,7 +235,7 @@ el.ruleKeys.addEventListener('click', e => {
   const key = e.target.closest('button')?.dataset.key;
   if (!key) return;
   const t = el.ruleText;
-  t.setRangeText(['+', '−'].includes(key) ? ` ${key} ` : key, t.selectionStart ?? t.value.length, t.selectionEnd ?? t.value.length, 'end');
+  t.setRangeText(['+', '−', '÷'].includes(key) ? ` ${key} ` : key, t.selectionStart ?? t.value.length, t.selectionEnd ?? t.value.length, 'end');
   t.focus();
 });
 
@@ -251,7 +258,8 @@ el.hint.addEventListener('click', () => {
   el.hintText.textContent = pretty(hintFor(f, hints));
   el.hintText.hidden = false;
   hints += 1;
-  if (!showGaps) { showGaps = true; draw(); }
+  showGaps = true;
+  draw();
   if (hints >= HINT_COUNT) { el.hint.hidden = true; el.showMe.hidden = false; }
   else el.hint.textContent = 'Melt another hint';
 });

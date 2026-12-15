@@ -124,9 +124,9 @@ export function layout(f) {
   return items;
 }
 
-export function drawScene(f, { showGaps = false, grow = new Set(), compact = false } = {}) {
+export function drawScene(f, { showGaps = false, grow = new Set(), compact = false, hints = 0 } = {}) {
   if (f.kind === 'repeating') return BACKDROP + drawRepeating(f, { grow, compact }) + cornice() + SPARKLES;
-  if (f.kind === 'squares') return OPEN_PANE + drawSquares(f, { grow, compact, showGaps }) + SPARKLES;
+  if (f.kind === 'squares' || f.kind === 'triangles') return OPEN_PANE + drawSquares(f, { grow, compact, showGaps, hints }) + SPARKLES;
   const size = compact ? SIZES.compact : SIZES.normal;
   const items = layout(f);
   let body = '';
@@ -167,9 +167,10 @@ export function drawScene(f, { showGaps = false, grow = new Set(), compact = fal
 }
 
 export function describeScene(f) {
-  if (f.kind === 'squares') {
+  if (f.kind === 'squares' || f.kind === 'triangles') {
     const items = squareItems(f).filter(it => !it.dots);
-    return `Square figures made of frost tiles: ${items.map(it => `figure ${it.n} ${it.ghost ? 'is hidden' : `has ${f.terms(it.n)} tiles`}`).join(', ')}.`;
+    const what = f.kind === 'squares' ? 'Square figures made of frost tiles' : 'Triangles made of star snowflakes';
+    return `${what}: ${items.map(it => `figure ${it.n} ${it.ghost ? 'is hidden' : `has ${f.terms(it.n)}`}`).join(', ')}.`;
   }
   if (f.kind === 'repeating') {
     const items = repeatingLayout(f).filter(it => !it.dots);
@@ -258,7 +259,9 @@ function ring(f, { cy, compact, preview = false }) {
 // ---------- Squares: hanging panes of frost tiles, plus a row of extra tiles ----------
 const squareItems = f => (f.stage === 'make' && f.mode === 'dials' ? [1, 2, 3].map(n => ({ n, preview: true })) : layout(f));
 
-function drawSquares(f, { grow, compact, showGaps }) {
+// Squares and Triangles share this layout; only the figure drawing differs.
+function drawSquares(f, { grow, compact, showGaps, hints = 0 }) {
+  const drawFigure = f.kind === 'triangles' ? drawTriangleFigure : drawSquareFigure;
   const items = squareItems(f);
   const size = compact ? SIZES.compact : SIZES.normal;
   const split = items.findIndex(it => it.dots);
@@ -268,7 +271,7 @@ function drawSquares(f, { grow, compact, showGaps }) {
   const extraRows = side => (f.extra ? Math.ceil(f.extra / extraPerRow(side)) : 0);
   const labelH = size.h + size.label;
   if (far.length) near = near.slice(-2);
-  const top0 = far.length ? 100 : 120;
+  let top0 = far.length ? 100 : 120;
   const roomH = (far.length ? 370 : 600) - top0 - labelH - (f.extra ? 10 : 0);
   const GAP = 26, AVAIL = W - 90;
   // Show as many of the latest figures as fit with crystals big enough to see (at least 3).
@@ -278,6 +281,11 @@ function drawSquares(f, { grow, compact, showGaps }) {
   hidden = squareItems(f).findIndex(it => it.n === near[0].n);
   while (near.length > 3 && cellFor(near) < (compact ? 30 : 24)) { near = near.slice(1); hidden++; }
   const cell = cellFor(near);
+  if (!far.length) {
+    // Only one row: centre it on the glass (between the arch and the bottom).
+    const tallest = Math.max(...near.map(it => 0.9 * (f.sideOf(it.n) + extraRows(f.sideOf(it.n))) + 0.2));
+    top0 = Math.max(top0, Math.min(260, (H - (tallest * cell + labelH)) / 2 + 20));
+  }
   let out = '';
   const slots = [];
   const widths = near.map(it => f.sideOf(it.n) * cell);
@@ -299,6 +307,8 @@ function drawSquares(f, { grow, compact, showGaps }) {
       out += `<text class="gap-label" x="${(slots[i].cx + slots[i - 1].cx) / 2}" y="${top0 - 18}">+${slots[i].v - slots[i - 1].v}</text>`;
     }
   }
+  // Triangles: the second hint on the jump or far jump shows two copies making a rectangle.
+  if (f.kind === 'triangles' && f.stage === 'predict' && f.next >= 2 && hints >= 2) return out + rectangleHint(f, compact);
   if (far.length) {
     // Far figures are too big to draw whole: show a 5 × 5 patch, broken off, with the real size on it.
     const top1 = 410;
@@ -346,7 +356,7 @@ function frostCrystal(x, y, r, glow, cls) {
 
 const extraPerRow = side => Math.max(side, 4);
 
-function drawFigure(f, it, cx, top, cell, { grow, size, nearMax }) {
+function drawSquareFigure(f, it, cx, top, cell, { grow, size, nearMax }) {
   const far = it.n > 7;
   const side = f.sideOf(it.n);
   const drawSide = far ? nearMax + 1 : side;
@@ -384,4 +394,92 @@ function drawFigure(f, it, cx, top, cell, { grow, size, nearMax }) {
   const label = it.preview ? `figure ${it.n}` : `term ${it.n}`;
   return `<g ${it.ghost ? 'data-ghost=""' : `data-term="${it.n}"`} class="${animate ? 'appear' : ''}" style="animation-delay:${animate && grow.size > 1 ? (it.n - 1) * 0.15 : 0}s">${g}`
     + `${badge(cx, bottom + 10, it.ghost ? '?' : num(f.terms(it.n)), it.ghost, size)}<text class="term-label" x="${cx}" y="${bottom + 10 + size.label - 12}">${label}</text></g>`;
+}
+
+// ---------- Triangles: rows of star snowflakes ----------
+// An open six-pointed snowflake with lacy branches. The newest row glows lavender; extras are mint.
+function starFlake(x, y, R, glow, cls) {
+  let d = '';
+  for (let k = 0; k < 6; k++) {
+    const a = (Math.PI / 3) * k - Math.PI / 2;
+    const ex = x + R * Math.cos(a), ey = y + R * Math.sin(a);
+    d += `M${x.toFixed(1)} ${y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    if (R >= 7) {
+      for (const t of [0.45, 0.72]) {
+        const bx = x + (ex - x) * t, by = y + (ey - y) * t, bl = R * 0.32 * (1.1 - t);
+        for (const sg of [-1, 1]) {
+          const b = a + sg * Math.PI / 4;
+          d += `M${bx.toFixed(1)} ${by.toFixed(1)}l${(bl * Math.cos(b)).toFixed(1)} ${(bl * Math.sin(b)).toFixed(1)}`;
+        }
+      }
+    }
+  }
+  const extra = cls.includes('extra');
+  const color = glow ? '#9a86e0' : extra ? '#3f9a7c' : '#78b6ec';
+  return `<g class="${cls}${glow ? ' new-layer' : ''}"${glow ? ' filter="url(#fp-glow)"' : ''}>`
+    + `<circle cx="${x}" cy="${y}" r="${(R * 0.95).toFixed(1)}" fill="#ffffff" opacity="0"/>`
+    + `<path d="${d}" stroke="${color}" stroke-width="${Math.max(1.6, R * 0.13).toFixed(1)}" stroke-linecap="round" fill="none"/>`
+    + `<path d="${d}" stroke="#ffffff" stroke-width="${Math.max(0.6, R * 0.05).toFixed(1)}" stroke-linecap="round" fill="none"/>`
+    + `<circle cx="${x}" cy="${y}" r="${Math.max(1.5, R * 0.15).toFixed(1)}" fill="#ffffff" stroke="${color}"/></g>`;
+}
+
+function drawTriangleFigure(f, it, cx, top, cell, { grow, size, nearMax }) {
+  const far = it.n > 7;
+  const rows = f.sideOf(it.n);
+  const drawRows = far ? nearMax + 1 : rows;
+  const R = cell * 0.54, dx = cell, dy = cell * 0.88;
+  const w = (drawRows - 1) * dx + 2 * R, h = (drawRows - 1) * dy + 2 * R;
+  const animate = grow.has(it.n);
+  const growing = !far && it.n > 1;
+  let g = '';
+  if (it.ghost) {
+    g += `<path class="ghost" d="M${cx} ${top - 4}L${cx + w / 2 + 4} ${top + h + 2}L${cx - w / 2 - 4} ${top + h + 2}Z"/>`;
+  } else {
+    for (let r = 0; r < drawRows; r++) {
+      for (let k = 0; k <= r; k++) g += starFlake(cx + (k - r / 2) * dx, top + R + r * dy, R, growing && r === drawRows - 1, 'flake');
+    }
+    if (far) {
+      const y = top + h * 0.6;
+      const zig = `M${cx - w / 2 - 8} ${y}l${w / 5} -7l${w / 5} 7l${w / 5} -7l${w / 5} 7l${w / 5 + 16} -7`;
+      g += `<path d="${zig}" fill="none" stroke="#fff" stroke-width="10"/><path d="${zig}" fill="none" stroke="#7fb4e3" stroke-width="1.5"/>`
+        + `<rect x="${cx - 46}" y="${top + h * 0.3 - 18}" width="92" height="26" rx="13" fill="#ffffffdd"/><text class="side-label" x="${cx}" y="${top + h * 0.3}">${rows} rows</text>`;
+    }
+  }
+  let bottom = top + h;
+  if (f.extra && !it.ghost) {
+    const per = extraPerRow(drawRows);
+    for (let k = 0; k < f.extra; k++) {
+      const inRow = Math.min(per, f.extra - Math.floor(k / per) * per);
+      const ex = cx - ((inRow - 1) * dx) / 2 + (k % per) * dx, ey = bottom + R + 10 + Math.floor(k / per) * dy;
+      g += starFlake(ex, ey, R, false, 'extra-tile');
+    }
+    bottom += 10 + (Math.ceil(f.extra / per) - 1) * dy + 2 * R;
+  }
+  const label = it.preview ? `figure ${it.n}` : `term ${it.n}`;
+  return `<g ${it.ghost ? 'data-ghost=""' : `data-term="${it.n}"`} class="${animate ? 'appear' : ''}" style="animation-delay:${animate && grow.size > 1 ? (it.n - 1) * 0.15 : 0}s">${g}`
+    + `${badge(cx, bottom + 10, it.ghost ? '?' : num(f.terms(it.n)), it.ghost, size)}<text class="term-label" x="${cx}" y="${bottom + 10 + size.label - 12}">${label}</text></g>`;
+}
+
+// Two copies of a staircase triangle make a rows × (rows + 1) rectangle, so one triangle is half of it.
+// Drawn with a small triangle (up to 6 rows) when the real one is too big to show.
+function rectangleHint(f, compact) {
+  const n = f.targets[f.next];
+  const s = f.sideOf(n);
+  const k = Math.min(s, 6);
+  const cell = compact ? 34 : 28, R = cell * 0.46;
+  const x0 = 110, y0 = 400;
+  let out = `<g data-hint-picture=""><rect x="40" y="360" width="680" height="${compact ? 270 : 250}" rx="18" fill="#ffffffcc" stroke="#cfe3f4"/>`;
+  for (let r = 0; r < k; r++) {
+    for (let c = 0; c <= k; c++) {
+      const mine = c <= r;
+      const flake = starFlake(x0 + c * cell, y0 + R + r * cell * 0.92, R, !mine, mine ? 'flake' : 'copy');
+      out += mine ? flake : `<g opacity=".6">${flake}</g>`;
+    }
+  }
+  const tx = x0 + (k + 1) * cell + 30;
+  const small = k < s ? `<text class="term-label" x="${tx}" y="${y0 + 150}" style="text-anchor:start">(drawn with ${k} rows)</text>` : '';
+  out += `<text class="hint-line" x="${tx}" y="${y0 + 30}">Two copies make a</text>`
+    + `<text class="hint-line" x="${tx}" y="${y0 + 64}">${s} × ${s + 1} rectangle,</text>`
+    + `<text class="hint-line strong" x="${tx}" y="${y0 + 108}">so one is ${s} × ${s + 1} ÷ 2</text>${small}</g>`;
+  return out;
 }

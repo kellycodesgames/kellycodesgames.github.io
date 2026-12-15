@@ -138,3 +138,7 @@ input { font: 700 24px var(--ui); color: var(--ink); padding: 6px 10px; border: 
 .steps .shown b { background: #efe9ff; border-color: #a996ee; color: #4b3a9e; }
 .trail li.shown::before { content: '◇ '; color: #a996ee; }
 #show-me { justify-self: start; }
+
+.hint-line { font: 22px var(--ui); fill: var(--ink); }
+.hint-line.strong { font-weight: 700; fill: #5b45b8; }
+#art.compact .hint-line { font-size: 30px; }

@@ -15,6 +15,7 @@ const clamp = (v, { min, max }) => Math.min(max, Math.max(min, v));
 export function createForge({ kind = 'adding', mode = 'dials', random = Math.random, made = false, gentle = false } = {}) {
   if (kind === 'repeating') return createRepeating(mode, random, { made, gentle });
   if (kind === 'squares') return createSquares(mode, random, { made, gentle });
+  if (kind === 'triangles') return createTriangles(mode, random, { made, gentle });
   const f = {
     kind, mode, stage: 'make', next: 0, revealed: [], shownSteps: [], start: 3, step: 4,
     targets: [6, 7, 10, pick(random, [20, 50, 100])],
@@ -63,6 +64,7 @@ export function castDials(f) {
 export function castRule(f, typed) {
   if (f.kind === 'repeating') return castRepeatingRule(f, typed);
   if (f.kind === 'squares') return castSquaresRule(f, typed);
+  if (f.kind === 'triangles') return castTrianglesRule(f, typed);
   const want = f.formula();
   let ok = false;
   // An empty second blank means nothing is added (term n = 4n).
@@ -82,6 +84,7 @@ export function castRule(f, typed) {
 function explainTarget(f, i) {
   if (f.kind === 'repeating') return explainRepeating(f, i);
   if (f.kind === 'squares') return explainSquares(f, i);
+  if (f.kind === 'triangles') return explainTriangles(f, i);
   const n = f.targets[i];
   const v = f.terms(n);
   if (i < 2) return `${f.terms(n - 1)}${signed(f.step)} = ${v}`;
@@ -96,6 +99,7 @@ function explainTarget(f, i) {
 export function hintFor(f, level) {
   if (f.kind === 'repeating') return repeatingHints(f)[Math.min(level, HINT_COUNT - 1)];
   if (f.kind === 'squares') return squaresHints(f)[Math.min(level, HINT_COUNT - 1)];
+  if (f.kind === 'triangles') return trianglesHints(f)[Math.min(level, HINT_COUNT - 1)];
   const i = f.next;
   const n = f.targets[i];
   const { a, b } = f.formula();
@@ -305,4 +309,67 @@ function squaresHints(f) {
     ];
   }
   return [`Too far to draw! Use your rule: ${f.ruleText()}.`, `Put n = ${n} in: the square is ${s} by ${s}${f.extra ? `, then add ${f.extra}` : ''}.`];
+}
+
+// ---------- Triangles: figure n has (n + d) rows of 1, 2, 3, … crystals, plus some extra ----------
+const tri = s => (s * (s + 1)) / 2;
+const blankOr0 = text => (String(text ?? '').trim() === '' ? 0 : parseAnswer(text));
+
+function createTriangles(mode, random, { made, gentle }) {
+  const f = {
+    kind: 'triangles', mode, stage: 'make', next: 0, revealed: [], shownSteps: [], side: 1, extra: 0,
+    // Far jumps stay workable by hand: at most 35 rows (35 × 36 ÷ 2) with the biggest settings.
+    targets: [6, 7, 10, pick(random, [20, 30])],
+    sideOf(n) { return n + this.side - 1; },
+    terms(n) { return tri(this.sideOf(n)) + this.extra; },
+    shown() { return [1, 2, 3, 4, 5].map(n => this.terms(n)); },
+    ruleText() {
+      const d = this.side - 1;
+      const core = d === 0 ? 'n(n + 1) ÷ 2' : `(n + ${d})(n + ${d + 1}) ÷ 2`;
+      return `term n = ${core}${this.extra ? ` + ${this.extra}` : ''}`;
+    },
+  };
+  if (gentle) {
+    // plain n(n + 1) ÷ 2
+  } else if (mode !== 'dials' || made) {
+    const r = random();
+    f.side = r < 0.3 ? 1 : int(random, 2, 3);
+    f.extra = r < 0.6 ? 0 : int(random, 1, 9);
+  }
+  return f;
+}
+
+function castTrianglesRule(f, typed) {
+  const d = f.side - 1;
+  const ok = f.mode === 'fill'
+    ? blankOr0(typed.d) === d && blankOr0(typed.e) === d + 1 && blankOr0(typed.c) === f.extra
+    : sameRule(typed.text, n => f.terms(n));
+  if (!ok) return { correct: false, message: `Not yet. Test your rule: with n = 1 it should make ${f.terms(1)}, and with n = 2 it should make ${f.terms(2)}.` };
+  f.stage = 'predict';
+  return { correct: true, message: `That's the rule! ${f.ruleText()}` };
+}
+
+function explainTriangles(f, i) {
+  const n = f.targets[i];
+  const s = f.sideOf(n);
+  const plus = f.extra ? `, plus ${f.extra} extra = ${f.terms(n)}` : '';
+  if (i < 3) return `Figure ${n} has ${s} rows: ${tri(s - 1)} + ${s} = ${tri(s)}${plus}`;
+  return `Your rule: ${s} × ${s + 1} ÷ 2${f.extra ? ` + ${f.extra} = ${tri(s)} + ${f.extra}` : ''} = ${f.terms(n)}`;
+}
+
+function trianglesHints(f) {
+  const i = f.next;
+  const n = f.targets[i];
+  const s = f.sideOf(n);
+  const extra = f.extra ? `, then add ${f.extra}` : '';
+  if (i < 2) {
+    return [
+      `Each new figure adds a row one crystal longer than the last row${f.extra ? `, and the ${f.extra} extra stay the same` : ''}.`,
+      `Figure ${n} has ${s} rows. Add a row of ${s} to figure ${n - 1}.`,
+    ];
+  }
+  return [
+    i === 2 ? `Figure ${n} has ${s} rows: 1 + 2 + … + ${s}${extra}.` : `Too far to draw! Use your rule: ${f.ruleText()}.`,
+    `Two copies make a ${s} × ${s + 1} rectangle, so one triangle is ${s} × ${s + 1} ÷ 2${extra}.`,
+  ];
 }
