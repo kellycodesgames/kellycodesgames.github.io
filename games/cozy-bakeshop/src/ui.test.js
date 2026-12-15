@@ -348,6 +348,52 @@ describe('Cozy Bakeshop screens', () => {
     expect(box.querySelector('.belt-cookie[data-n="6"]').classList.contains('both')).toBe(true);
   });
 
+  it('a wrong answer plays a low, falling sound (unlike the bright tip chime); a retry a single soft note; mute silences both', () => {
+    const tones = [];
+    class FakeAudio {
+      constructor() { this.currentTime = 0; this.destination = {}; }
+      createOscillator() { const o = { type: '', frequency: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: g => g, start: () => tones.push(o.frequency.value), stop() {} }; return o; }
+      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: d => d }; }
+    }
+    vi.stubGlobal('AudioContext', FakeAudio);
+    localStorage.removeItem('cozy-bakeshop-sound');
+    mount();
+    $('[data-practice="orders"]').click();
+    const s = step();
+    type(`${s.factors[0] + 1} × ${s.factors.slice(1).join(' × ')} = 1`);
+    expect(ui.state.done).toBe(true);
+    expect(tones).toHaveLength(2);
+    expect(tones.every(f => f < 500)).toBe(true);
+    expect(tones[1]).toBeLessThan(tones[0]);
+    next(); tones.length = 0;
+    answerRight();
+    expect(tones.length).toBeGreaterThan(0);
+    expect(tones.every(f => f > 1000)).toBe(true);
+    ui.dispose(); document.body.innerHTML = new DOMParser().parseFromString(page, 'text/html').body.innerHTML;
+    let retried = false;
+    for (let seed = 1; seed < 80 && !retried; seed++) {
+      mount(seed);
+      $('[data-practice="packing"]').click();
+      while (ui.state.status === 'playing' && ui.state.ticket.kind !== 'boxes') { answerRight(); next(); }
+      if (ui.state.status === 'playing') {
+        tones.length = 0;
+        type(String(step().answer + 1));
+        expect(ui.state.done).toBe(false);
+        expect(tones).toHaveLength(1);
+        expect(tones[0]).toBeLessThan(500);
+        $('#sound-toggle').click();
+        tones.length = 0;
+        while (!ui.state.done) type(String(step().answer + 1));
+        expect(tones).toHaveLength(0);
+        retried = true;
+      }
+      ui.dispose(); document.body.innerHTML = new DOMParser().parseFromString(page, 'text/html').body.innerHTML;
+    }
+    expect(retried).toBe(true);
+    localStorage.removeItem('cozy-bakeshop-sound');
+    vi.unstubAllGlobals();
+  });
+
   it('a tip you earn drops a coin into your tip jar, with a sound you can turn off', () => {
     mount();
     $('#start-shift').click();

@@ -179,6 +179,7 @@ export function mountBakery(root, { random = Math.random } = {}) {
     else if (result.correct) say('wrong', strong('Not quite.'), result.message, `One equation that works: ${result.correct}`, result.explain);
     else if (result.type === 'timeout') say('wrong', strong(`Time’s up! The answer is ${shown}.`), result.explain);
     else say('wrong', strong(`Not quite. The answer is ${shown}.`), result.explain);
+    if (result.type !== 'correct') wrongSound();
     el.next.hidden = false;
     el.next.textContent = state.mode === 'rush' && state.lives <= 0 ? 'See results →' : 'Next ticket →';
     renderHud();
@@ -217,6 +218,7 @@ export function mountBakery(root, { random = Math.random } = {}) {
   }
 
   function showRetry(result) {
+    wrongSound({ soft: true });
     if (result.attempt) el.art.innerHTML = drawAttempt(state.ticket, result.attempt, { compact: compact() });
     say('retry', strong(result.message), `${result.triesLeft} ${result.triesLeft === 1 ? 'try' : 'tries'} left.`);
     el.input.value = '';
@@ -248,6 +250,7 @@ export function mountBakery(root, { random = Math.random } = {}) {
     el.jump.hidden = belt && (belt.done || belt.duration < 5000);
   }
   function showRetryText(result) {
+    wrongSound({ soft: true });
     say('retry', strong(result.message), `${result.triesLeft} ${result.triesLeft === 1 ? 'try' : 'tries'} left.`);
     el.input.value = '';
     el.input.disabled = false;
@@ -273,6 +276,26 @@ export function mountBakery(root, { random = Math.random } = {}) {
       osc.connect(gain).connect(audio.destination);
       osc.start(now);
       osc.stop(now + 0.08);
+    } catch { /* no sound available */ }
+  }
+  // A wrong answer: a soft, low "bwomp" that falls (two notes). A retry: one quieter low note.
+  function wrongSound({ soft = false } = {}) {
+    if (!soundOn) return;
+    try {
+      audio ??= new (window.AudioContext || window.webkitAudioContext)();
+      const now = audio.currentTime;
+      const notes = soft ? [[311.1, 0]] : [[311.1, 0], [233.1, 0.16]];
+      notes.forEach(([freq, at]) => {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, now + at);
+        gain.gain.exponentialRampToValueAtTime(soft ? 0.09 : 0.16, now + at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.3);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(now + at);
+        osc.stop(now + at + 0.32);
+      });
     } catch { /* no sound available */ }
   }
   function chime() {
