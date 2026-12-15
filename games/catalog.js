@@ -42,10 +42,10 @@ export const games = [
   {
     id: 'frost-patterns',
     title: 'Frost Patterns',
-    description: 'Make your own number pattern in ice, then predict the next terms and jump ahead to the 50th.',
+    description: 'Make a number pattern in ice, then predict terms near and far.',
     href: '/games/frost-patterns/',
     cover: new URL('./frost-patterns/assets/frost-patterns-cover.svg', import.meta.url).href,
-    skills: ['Sequences and nth-term rules', 'Repeating patterns', 'Square numbers'],
+    skills: ['nth-term rules', 'Repeating patterns', 'Square numbers'],
     status: 'Prototype · work in progress',
   },
   {
