@@ -51,11 +51,11 @@ export const games = [
   {
     id: 'choreo',
     title: 'Choreo',
-    description: 'Set a skater spinning, then predict which way they face after spin 50.',
+    description: 'Predict a skater’s spins and twizzles far ahead, then write the rule.',
     href: '/games/choreo/',
     cover: new URL('./choreo/assets/choreo-cover.svg', import.meta.url).href,
-    skills: ['Repeating patterns', 'Remainders', 'Fractions of a turn'],
-    status: 'Prototype · Spins only',
+    skills: ['Repeating patterns', 'Remainders', 'nth-term rules'],
+    status: 'Prototype · Spins and Twizzles',
   },
   {
     id: 'cozy-bakeshop',

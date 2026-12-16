@@ -2,6 +2,7 @@
 import { SPIN_LEVELS, DIRECTIONS, directionsFor, facingAt, formatTurn, newProgress, isLevelOpen, finishLevel } from './spins.js';
 import { createRound, setTurn, setStart, skate, current, answer, hintFor, HINT_COUNT, showAnswer } from './round.js';
 import { drawRink, drawCloseupAt } from './art.js';
+import { createTwizzlesUI } from './twizzle-ui.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -217,7 +218,25 @@ $('surprise').onclick = () => {
   setTurn(r, t); setStart(r, s);
   changeDial(() => {}, 0);
 };
-$('levels').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) newRound(Number(b.dataset.level)); };
+$('levels').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (tw.active) tw.pickLevel(Number(b.dataset.level)); else newRound(Number(b.dataset.level));
+};
+// Switch between moves. Each move keeps its own levels and progress.
+$('moves').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  for (const x of $('moves').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+  if (b.dataset.move === 'twizzles') {
+    resetSkater();
+    $('make').hidden = true; $('predict').hidden = true;
+    tw.open();
+  } else {
+    tw.close();
+    newRound(level);
+  }
+};
 $('compass').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) pick(b.dataset.dir); };
 $('hint').onclick = () => {
   if (hints >= HINT_COUNT) return;
@@ -235,18 +254,19 @@ $('show-me').onclick = () => {
   finishTurn(); drawRinkNow(); spinTo(n);
   drawProgram(); drawControls();
 };
-$('next-level').onclick = () => newRound(level + 1);
-$('again').onclick = () => newRound(level);
+$('next-level').onclick = () => (tw.active ? tw.nextLevel() : newRound(level + 1));
+$('again').onclick = () => (tw.active ? tw.again() : newRound(level));
 $('costume').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   costume = b.dataset.costume;
   for (const x of $('costume').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
   $('closeup').dataset.costume = costume;
-  if (!anim) paint();
+  if (tw.active) tw.repaint(); else if (!anim) paint();
 };
 
+const tw = createTwizzlesUI({ $, random, still, getCostume: () => costume, unlock: params.has('unlock') });
 newRound(1);
 
 // For the browser checks.
-window.choreo = { round: () => r, answerFor: x => facingAt(x, current(x)), angle: () => angle, moving: () => !!anim };
+window.choreo = { round: () => r, answerFor: x => facingAt(x, current(x)), angle: () => angle, moving: () => !!anim, tw: tw.hooks };

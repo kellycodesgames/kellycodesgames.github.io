@@ -40,6 +40,8 @@ text{font-family:Verdana,'DejaVu Sans',sans-serif}
 .leg.trouser { stroke: var(--ink) !important; stroke-width: 13 !important; }
 .bodice { fill: #3f78bd; }
 .skirt { fill: var(--ice); }
+.pleat { fill: none; stroke: #6f9fd0 !important; stroke-width: 1.6 !important; }
+.pleat-front { fill: none; stroke: var(--gold) !important; stroke-width: 3.5 !important; }
 .belt { stroke: var(--gold) !important; stroke-width: 4 !important; }
 .sparkles circle { fill: #fff; stroke: none !important; }
 .boot { fill: #fff; }
@@ -81,6 +83,6 @@ text{font-family:Verdana,'DejaVu Sans',sans-serif}
   <svg x="0" y="6" width="190" height="289" viewBox="0 0 250 380">
   <ellipse class="ice-shadow" cx="125" cy="352" rx="80" ry="15"/>
   <path class="cu-arrow" d="M125 352 L125 365 M130.8,354.5 L125 365 L119.2,354.5"/>
-  <g class="figure"><path class="arms" d="M104 132 C 80 100, 92 52, 125 46 C 158 52, 170 100, 146 132"/><path class="blade" d="M129 347 L129 347"/><path class="leg" d="M131 204 L129 330"/><path class="boot-edge" d="M129 334 L129 338"/><path class="boot-fill" d="M129 334 L129 338"/><path class="leg" d="M119 204 L121 258 L128 296"/><path class="boot-edge" d="M128 298 L128 302"/><path class="boot-fill" d="M128 298 L128 302"/><path class="skirt" d="M106 168 L144 168 L170 206 C 150 214, 100 214, 80 206 Z"/><path class="bodice" d="M110 116 L140 116 L142 170 L108 170 Z"/><g class="sparkles"><circle cx="119" cy="132" r="2"/><circle cx="130" cy="146" r="2"/><circle cx="123" cy="160" r="2"/></g><circle class="bun" cx="125" cy="80" r="8"/><circle class="hair" cx="125" cy="95" r="17.5"/><ellipse class="face" cx="125" cy="99" rx="12.5" ry="13"/><circle class="eye" cx="120.4" cy="97" r="1.9"/><circle class="eye" cx="129.6" cy="97" r="1.9"/><path class="mouth" d="M122 105 q3 2.6 6 0"/></g></svg>
+  <g class="figure"><path class="arms" d="M104 132 C 80 100, 92 52, 125 46 C 158 52, 170 100, 146 132"/><path class="blade" d="M129 347 L129 347"/><path class="leg" d="M131 204 L129 330"/><path class="boot-edge" d="M129 334 L129 338"/><path class="boot-fill" d="M129 334 L129 338"/><path class="leg" d="M119 204 L121 258 L128 296"/><path class="boot-edge" d="M128 298 L128 302"/><path class="boot-fill" d="M128 298 L128 302"/><path class="skirt" d="M106 168 L144 168 L170 206 C 150 214, 100 214, 80 206 Z"/><path class="pleat" d="M119.1 169.9 L111.1 212.7"/><path class="pleat" d="M109.6 169.2 L88.6 210.1"/><path class="pleat" d="M140.4 169.2 L161.4 210.1"/><path class="pleat" d="M130.9 169.9 L138.9 212.7"/><path class="pleat-front" d="M125 170 L125 213"/><path class="bodice" d="M110 116 L140 116 L142 170 L108 170 Z"/><g class="sparkles"><circle cx="119" cy="132" r="2"/><circle cx="130" cy="146" r="2"/><circle cx="123" cy="160" r="2"/></g><circle class="bun" cx="125" cy="80" r="8"/><circle class="hair" cx="125" cy="95" r="17.5"/><ellipse class="face" cx="125" cy="99" rx="12.5" ry="13"/><circle class="eye" cx="120.4" cy="97" r="1.9"/><circle class="eye" cx="129.6" cy="97" r="1.9"/><path class="mouth" d="M122 105 q3 2.6 6 0"/></g></svg>
 </g>
 </svg>

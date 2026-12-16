@@ -35,7 +35,7 @@
           <p class="eyebrow">MOVES</p>
           <div id="moves" class="chips" role="group" aria-label="Move">
             <button type="button" data-move="spins" aria-pressed="true">Spins</button>
-            <button type="button" data-move="twizzles" disabled title="Coming soon">Twizzles</button>
+            <button type="button" data-move="twizzles" aria-pressed="false">Twizzles</button>
             <button type="button" data-move="jumps" disabled title="Coming soon">Jumps</button>
             <button type="button" data-move="pairs" disabled title="Coming soon">Pairs</button>
           </div>
@@ -69,6 +69,46 @@
             <div class="hint-row">
               <div class="actions"><button type="button" id="hint">Hint</button><button type="button" id="show-me" hidden>Show me</button></div>
               <p id="hint-text" class="hint-text" hidden></p>
+            </div>
+          </div>
+
+          <div id="tw-make" class="panel" hidden>
+            <ol class="how-to">
+              <li>Choose where the skater starts and how far each twizzle travels.</li>
+              <li>Press <b>Skate it!</b> to watch twizzles 1 to 4.</li>
+              <li>Work out where the skater will be later on.</li>
+            </ol>
+            <p class="small">A twizzle is one full turn on one foot while travelling down the ice.</p>
+            <div class="dial-row"><span>Starts at</span>
+              <span class="dial"><button type="button" id="tw-start-down" aria-label="Start closer">−</button><output id="tw-start-value"></output><button type="button" id="tw-start-up" aria-label="Start further">+</button></span><span>m</span></div>
+            <div class="dial-row"><span>Each twizzle travels</span>
+              <span class="dial"><button type="button" id="tw-step-down" aria-label="Shorter twizzle">−</button><output id="tw-step-value"></output><button type="button" id="tw-step-up" aria-label="Longer twizzle">+</button></span><span>m</span></div>
+            <div class="actions"><button type="button" id="tw-skate" class="primary">Skate it!</button><button type="button" id="tw-surprise">Surprise me</button></div>
+          </div>
+
+          <div id="tw-predict" class="panel" hidden>
+            <ol id="tw-steps" class="steps" aria-label="Questions"></ol>
+            <p id="tw-ask" class="ask"></p>
+            <form id="tw-pos-form" class="answer-row" autocomplete="off">
+              <input id="tw-answer" inputmode="text" aria-label="Distance in metres" placeholder="?"><span>m</span>
+              <button type="submit" id="tw-check" class="primary">Check</button>
+            </form>
+            <p id="tw-pos-help" class="small">Type the number, or the working (like 3 × 5 + 1).</p>
+            <form id="tw-rule-form" class="rule-row" autocomplete="off" hidden>
+              <span>Twizzle <i>n</i> is at</span>
+              <input id="tw-rule-a" aria-label="Metres per twizzle" placeholder="?"><span>× <i>n</i></span>
+              <span id="tw-rule-plus">+</span><input id="tw-rule-b" aria-label="Start in metres" placeholder="?">
+              <span>metres</span>
+              <button type="submit" id="tw-rule-check" class="primary">Check</button>
+            </form>
+            <div id="tw-choices-box" hidden>
+              <p class="small">Or pick one:</p>
+              <div id="tw-choices" class="choices" role="group" aria-label="Choices"></div>
+            </div>
+            <p id="tw-feedback" class="feedback" role="status"></p>
+            <div class="hint-row">
+              <div class="actions"><button type="button" id="tw-hint">Hint</button><button type="button" id="tw-show-me" hidden>Show me</button></div>
+              <p id="tw-hint-text" class="hint-text" hidden></p>
             </div>
           </div>
 

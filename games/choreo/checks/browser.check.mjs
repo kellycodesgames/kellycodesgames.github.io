@@ -67,7 +67,7 @@ describe('Choreo page', () => {
     const close = await page.locator('#closeup').boundingBox();
     assert.ok(close.x > rink.x + rink.width / 2 && close.y < rink.y + rink.height / 3, 'close-up sits in the top-right corner of the rink');
     assert.equal(await page.getAttribute('#moves [data-move="spins"]', 'aria-pressed'), 'true');
-    for (const m of ['twizzles', 'jumps', 'pairs']) assert.ok(await page.isDisabled(`#moves [data-move="${m}"]`), `${m} is "coming soon"`);
+    for (const m of ['jumps', 'pairs']) assert.ok(await page.isDisabled(`#moves [data-move="${m}"]`), `${m} is "coming soon"`);
     await shot(page, '1-start');
     await page.close();
   });
@@ -258,3 +258,139 @@ describe('Choreo page', () => {
 
   it('had no script errors', () => assert.deepEqual(errors, []));
 });
+
+describe('Choreo Twizzles', () => {
+  const tw = page => page.evaluate(() => { const r = window.choreo.tw.round(); return JSON.parse(JSON.stringify(r)); });
+  const settle = page => page.waitForFunction(() => !window.choreo.tw.moving(), null, { timeout: 15000 });
+  const task = r => r.tasks[r.next];
+  async function solve(page, how = 'number') {
+    const r = await tw(page), t = task(r);
+    if (t.kind === 'rule') {
+      await page.fill('#tw-rule-a', String(r.step));
+      if (r.level > 1) await page.fill('#tw-rule-b', String(r.start));
+      await page.click('#tw-rule-check');
+    } else {
+      const v = r.start + r.step * t.n;
+      await page.fill('#tw-answer', how === 'working' ? `${r.step} × ${t.n} + ${r.start}` : String(v));
+      await page.press('#tw-answer', 'Enter');
+    }
+    await page.waitForFunction(k => window.choreo.tw.round().next === k, r.next + 1);
+  }
+  async function openTwizzles(query) {
+    const page = await open(query);
+    await page.click('#moves [data-move="twizzles"]');
+    return page;
+  }
+
+  it('the Twizzles button opens the twizzle controls at level 1 (start 0 m, 3 m per twizzle)', async () => {
+    const page = await openTwizzles();
+    assert.equal(await page.getAttribute('#moves [data-move="twizzles"]', 'aria-pressed'), 'true');
+    assert.ok(await page.isVisible('#tw-make'));
+    assert.ok(await page.isHidden('#make'), 'spin controls hidden');
+    assert.equal(await page.textContent('#tw-start-value'), '0');
+    assert.equal(await page.textContent('#tw-step-value'), '3');
+    assert.match(await page.textContent('#rink .ruler'), /30 m/, 'twizzle 10 fits in 30 m, so the ruler shows 30 m');
+    await shot(page, 'tw-1-start');
+    await page.close();
+  });
+
+  it('skating shows twizzles 1–4 with their working, and asks about twizzle 5', async () => {
+    const page = await openTwizzles();
+    await page.click('#tw-skate');
+    assert.equal(await page.locator('#program .known').count(), 4);
+    const fourth = await page.textContent('#program .known >> nth=3');
+    assert.match(fourth, /12 m/);
+    assert.match(fourth, /3 × 4/);
+    assert.match(await page.textContent('#tw-ask'), /twizzle 5\b/i);
+    await page.close();
+  });
+
+  it('each twizzle is exactly one full turn while travelling the step, and the close-up matches', async () => {
+    const page = await openTwizzles('?checks&seed=3&unlock');
+    await page.click('#levels [data-level="2"]');
+    await page.click('#tw-start-up'); // start 2 m
+    await page.click('#tw-step-up');  // 4 m per twizzle
+    await page.evaluate(() => {
+      window.trace = { bad: 0, back: 0, last: null };
+      (function f() {
+        const a = window.choreo.tw.angle(), c = Number(document.getElementById('closeup').dataset.angle);
+        if (Math.abs(a - c) > 0.01) window.trace.bad++;
+        if (window.trace.last !== null && a < window.trace.last - 0.01) window.trace.back++;
+        window.trace.last = a; requestAnimationFrame(f);
+      })();
+    });
+    await page.click('#tw-skate'); await settle(page);
+    assert.equal(await page.evaluate(() => window.choreo.tw.pos()), 2 + 4 * 4);
+    assert.equal(await page.evaluate(() => window.choreo.tw.angle()), 90 + 4 * 360);
+    await solve(page); await settle(page);
+    assert.equal(await page.evaluate(() => window.choreo.tw.pos()), 2 + 4 * 5);
+    assert.equal(await page.evaluate(() => window.choreo.tw.angle()), 90 + 5 * 360);
+    const trace = await page.evaluate(() => window.trace);
+    assert.equal(trace.bad, 0, 'close-up angle always equals the rink skater');
+    assert.equal(trace.back, 0, 'never turns backwards');
+    await shot(page, 'tw-2-moving');
+    await page.close();
+  });
+
+  it('typed working counts; a wrong number says so and stays put', async () => {
+    const page = await openTwizzles();
+    await page.click('#tw-skate');
+    await page.fill('#tw-answer', '14'); await page.click('#tw-check');
+    assert.match(await page.textContent('#tw-feedback'), /not quite/i);
+    assert.equal((await tw(page)).next, 0);
+    await solve(page, 'working');
+    assert.equal((await tw(page)).next, 1);
+    await page.close();
+  });
+
+  it('level 1: after twizzle 10 the rule has one blank; finishing opens level 2', async () => {
+    const page = await openTwizzles();
+    await page.click('#tw-skate');
+    for (let i = 0; i < 3; i++) await solve(page);
+    assert.ok(await page.isVisible('#tw-rule-form'));
+    assert.ok(await page.isHidden('#tw-rule-b'), 'level 1 has no "+ start" blank');
+    await shot(page, 'tw-3-rule');
+    await solve(page);
+    await solve(page);
+    assert.match(await page.textContent('#tw-feedback'), /rink/);
+    assert.ok(await page.isVisible('#done'));
+    await page.click('#next-level');
+    assert.equal(await page.textContent('#tw-start-value'), '1');
+    await page.close();
+  });
+
+  it('level 3: the rule comes first (two blanks), and the far twizzle offers 4 choices', async () => {
+    const page = await openTwizzles('?checks&seed=3&unlock');
+    await page.click('#levels [data-level="3"]');
+    await page.click('#tw-skate');
+    assert.ok(await page.isVisible('#tw-rule-b'));
+    for (let i = 0; i < 3; i++) await solve(page);
+    assert.equal(await page.locator('#tw-choices button').count(), 4);
+    await shot(page, 'tw-4-choices');
+    const r = await tw(page);
+    await page.click(`#tw-choices button[data-value="${r.start + r.step * r.far}"]`);
+    assert.ok(await page.isVisible('#done'));
+    await page.close();
+  });
+
+  it('two hints, then Show me', async () => {
+    const page = await openTwizzles();
+    await page.click('#tw-skate');
+    assert.ok(await page.isHidden('#tw-show-me'));
+    await page.click('#tw-hint'); await page.click('#tw-hint');
+    assert.match(await page.textContent('#tw-hint-text'), /Add 3 m to 12 m/);
+    await page.click('#tw-show-me');
+    assert.equal((await tw(page)).next, 1);
+    await page.close();
+  });
+
+  it('switching back to Spins brings the spin controls back', async () => {
+    const page = await openTwizzles();
+    await page.click('#moves [data-move="spins"]');
+    assert.ok(await page.isVisible('#make'));
+    assert.ok(await page.isHidden('#tw-make'));
+    await page.close();
+  });
+});
+
+describe('after Twizzles', () => { it('had no script errors', () => assert.deepEqual(errors, [])); });

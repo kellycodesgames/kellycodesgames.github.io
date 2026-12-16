@@ -37,6 +37,18 @@ describe('close-up drawing', () => {
       assert.doesNotMatch(drawCloseupAt(c, 0), /class="face"/);
     }
   });
+  it('the lower body turns with the skater (skirt pleats for the dress, legs for trousers)', () => {
+    const lower = (c, a) => {
+      const svg = drawCloseupAt(c, a);
+      return c === 'dress' ? (svg.match(/class="pleat"[^>]*>/g) || []).join('') : (svg.match(/class="leg[^"]*" d="[^"]+"/g) || []).join('');
+    };
+    for (const c of COSTUMES) {
+      for (const [a, b] of [[180, 200], [90, 110], [0, 20]]) {
+        assert.ok(lower(c, a).length > 0, `${c} at ${a}°: nothing drawn`);
+        assert.notEqual(lower(c, a), lower(c, b), `${c}: no change from ${a}° to ${b}°`);
+      }
+    }
+  });
   it('dress has a bun; trousers have short hair that is longer at the back', () => {
     assert.match(drawCloseupAt('dress', 0), /class="bun"/);
     assert.doesNotMatch(drawCloseupAt('trousers', 0), /class="bun"/);

@@ -66,6 +66,8 @@ h2 { font: italic 500 30px/1.15 var(--magic); color: var(--accent); }
 .leg.trouser { stroke: var(--ink) !important; stroke-width: 13 !important; }
 .bodice { fill: #3f78bd; }
 .skirt { fill: var(--ice); }
+.pleat { fill: none; stroke: #6f9fd0 !important; stroke-width: 1.6 !important; }
+.pleat-front { fill: none; stroke: var(--gold) !important; stroke-width: 3.5 !important; }
 .belt { stroke: var(--gold) !important; stroke-width: 4 !important; }
 .sparkles circle { fill: #fff; stroke: none !important; }
 .boot { fill: #fff; }
@@ -159,3 +161,23 @@ button.primary:hover { background: #1f3e74; }
   .compass button { min-height: 46px; }
   .card { gap: 10px; }
 }
+
+/* Twizzles */
+.tw-path { fill: none; stroke: #3f78bd; stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; }
+.tw-dot { fill: #fff; stroke: var(--accent); stroke-width: 2.5; }
+.tw-dot.latest { fill: #fff3cf; stroke: var(--gold); stroke-width: 3.5; }
+.tw-num { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.tw-dist { font-size: 13px; font-weight: 700; fill: var(--ink-soft); text-anchor: middle; }
+.tw-label { font-size: 15px; font-weight: 700; fill: var(--ink-soft); }
+.tw-note { font-size: 15px; font-style: italic; fill: var(--ink-soft); }
+.tw-start { fill: var(--accent); }
+.start-line { stroke: #e9a0a0; stroke-width: 4; }
+.ruler line { stroke: var(--accent); stroke-width: 2; }
+.ruler text { font-size: 14px; font-weight: 700; fill: var(--accent); text-anchor: middle; }
+.answer-row, .rule-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 20px; }
+.answer-row input, .rule-row input { font: inherit; font-weight: 700; padding: 6px 10px; border-radius: 12px; border: 2px solid var(--accent); text-align: center; min-height: 44px; }
+.answer-row input { width: 9em; }
+.rule-row input { width: 3.2em; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices button { font-weight: 700; min-width: 80px; }
+.program li small { font-size: 11px; color: var(--ink-soft); }

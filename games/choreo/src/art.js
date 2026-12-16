@@ -100,7 +100,19 @@ export function drawCloseupAt(costume, facing) {
   const top = dress
     ? `<path class="bodice" d="M${f(cx - t1)} 116 L${f(cx + t1)} 116 L${f(cx + t2)} 170 L${f(cx - t2)} 170 Z"/>`
     : `<path class="bodice" d="M${f(cx - t1)} 116 L${f(cx + t1)} 116 L${f(cx + t2 + 2)} 200 L${f(cx - t2 - 2)} 200 Z"/><path class="belt" d="M${f(cx - t2 - 2)} 196 H${f(cx + t2 + 2)}"/>`;
-  const skirt = dress ? `<path class="skirt" d="M${cx - 19} 168 L${cx + 19} 168 L${cx + 45} 206 C ${cx + 25} 214, ${cx - 25} 214, ${cx - 45} 206 Z"/>` : '';
+  // Pleats sit at fixed places around the skirt, so they slide across as the skater turns.
+  // Only the ones on the near side of the skirt are drawn.
+  const pleats = dress ? Array.from({ length: 10 }, (_, i) => {
+    const t = (i + 0.5) * Math.PI / 5, lat = Math.sin(t), fwd = Math.cos(t);
+    const top = at(19 * lat, 19 * fwd), hem = at(45 * lat, 45 * fwd);
+    if (hem.depth <= 4) return '';
+    const near = hem.depth / 45;
+    return `<path class="pleat" d="M${top.x} ${f(168 + 2 * near)} L${hem.x} ${f(206 + 7 * near)}"/>`;
+  }).join('') : '';
+  const fTop = at(0, 19), fHem = at(0, 45);
+  const frontStripe = dress && fHem.depth > 4
+    ? `<path class="pleat-front" d="M${fTop.x} ${f(168 + 2 * fHem.depth / 45)} L${fHem.x} ${f(206 + 7 * fHem.depth / 45)}"/>` : '';
+  const skirt = dress ? `<path class="skirt" d="M${cx - 19} 168 L${cx + 19} 168 L${cx + 45} 206 C ${cx + 25} 214, ${cx - 25} 214, ${cx - 45} 206 Z"/>${pleats}${frontStripe}` : '';
   const sparkles = dress && toward > 0.3
     ? `<g class="sparkles">${[[-6, 132], [5, 146], [-2, 160]].map(([d, y]) => `<circle cx="${f(cx + d * Math.abs(cos))}" cy="${y}" r="2"/>`).join('')}</g>` : '';
 
@@ -132,4 +144,53 @@ export function drawCloseupAt(costume, facing) {
   <ellipse class="ice-shadow" cx="${cx}" cy="352" rx="80" ry="15"/>
   ${arrow}
   <g class="figure">${arms}${blade}${legs}${skirt}${top}${sparkles}${head}</g>`;
+}
+
+// ---------- Twizzles: the rink from above, with a metre ruler along the ice ----------
+// 0 m sits at the start line on the left. The ruler shows 30 m when twizzle 10 fits in that,
+// otherwise the whole 60 m rink; either way it fits left of the close-up window.
+export const TW = { x0: 60, width: 450, y: 250 };
+export function twLayout(r, rinkLength = 60) {
+  const span = r.start + r.step * 10 <= 30 ? 30 : rinkLength;
+  return { span, x: m => TW.x0 + m * (TW.width / span) };
+}
+
+// `known` = twizzle numbers already shown or answered. The skater group (#tw-skater) is drawn at
+// the start and moved/turned by the page, so the travel can be animated.
+export function drawTwizzleRink(r, known, rinkLength = 60) {
+  const { span, x: twX } = twLayout(r, rinkLength);
+  const pos = n => r.start + r.step * n;
+  const onIce = known.filter(n => pos(n) <= span);
+  const off = known.filter(n => pos(n) > span);
+  const latest = known.length ? Math.max(...known) : 0;
+  const tick = span <= 30 ? 1 : 5, label = span <= 30 ? 5 : 10;
+  const ticks = Array.from({ length: span / tick + 1 }, (_, i) => i * tick).map(m =>
+    `<line x1="${twX(m)}" y1="${m % label ? 406 : 398}" x2="${twX(m)}" y2="412"/>${m % label ? '' : `<text x="${twX(m)}" y="432">${m} m</text>`}`).join('');
+  const path = known.length ? `<path class="tw-path" d="M${twX(r.start)} ${TW.y} H${twX(pos(Math.max(...onIce, 0)))}"/>` : '';
+  const dots = onIce.map((n, i) => {
+    const x = twX(pos(n)), below = i % 2 === 0;
+    return `<circle class="tw-dot${n === latest ? ' latest' : ''}" cx="${x}" cy="${TW.y}" r="${span <= 30 ? 12 : 10}"/>
+      <text class="tw-num" x="${x}" y="${TW.y + 5}">${n}</text>
+      <text class="tw-dist" x="${x}" y="${below ? TW.y + 34 : TW.y - 22}">${pos(n)} m</text>`;
+  }).join('');
+  const far = off.length ? Math.max(...off) : null;
+  const note = far === null ? ''
+    : `<text class="tw-note" x="${twX(1)}" y="350">Twizzle ${far} is at ${pos(far)} m: ${pos(far) > rinkLength ? 'past the end of the rink!' : 'further down the rink.'}</text>`;
+  return `
+  <defs><radialGradient id="ice" cx="42%" cy="48%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6e9f8"/></radialGradient></defs>
+  <rect class="boards" x="14" y="14" width="732" height="452" rx="180" fill="url(#ice)"/>
+  <line class="blue-line" x1="220" y1="14" x2="220" y2="466"/>
+  <line class="blue-line" x1="540" y1="14" x2="540" y2="466"/>
+  <g class="ruler">${ticks}<line x1="${twX(0)}" y1="412" x2="${twX(span)}" y2="412"/></g>
+  <line class="start-line" x1="${twX(0)}" y1="130" x2="${twX(0)}" y2="380"/>
+  <text class="tw-label" x="${twX(0) + 8}" y="126">start line</text>
+  <circle class="tw-start" cx="${twX(r.start)}" cy="${TW.y}" r="5"/>
+  ${path}${dots}${note}
+  <g id="tw-skater" transform="translate(${twX(r.start)} ${TW.y}) rotate(90)">
+    <g transform="scale(.62)">
+      <ellipse rx="34" ry="12" class="shoulders"/>
+      <circle r="13" class="head"/>
+      <path class="facing" d="M0 -16 L0 -76 M-10 -63 L0 -80 L10 -63"/>
+    </g>
+  </g>`;
 }

@@ -36,6 +36,7 @@ describe('arcade catalog (same checks as catalog/catalog.test.js)', () => {
     assert.equal(entry.href, '/games/choreo/');
     assert.match(entry.status, /prototype/i);
     assert.match(entry.description, /spin/i);
+    assert.match(entry.description, /twizzle/i);
     assert.ok(entry.skills.some(skill => /repeating/i.test(skill)));
     assert.ok(entry.skills.some(skill => /remainder/i.test(skill)));
   });
