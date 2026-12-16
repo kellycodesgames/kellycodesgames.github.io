@@ -1,0 +1,87 @@
+:root { font: 15px/1.4 'Trebuchet MS', system-ui, sans-serif; color: #f6efe2; background: #17283a; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; background: linear-gradient(160deg, #2b4257, #17283a); overflow-x: clip; }
+main { max-width: 1180px; margin: auto; padding: 10px 20px 24px; }
+h1, h2, p { margin: 0; }
+h1, h2 { font: 400 38px/1.1 Georgia, 'Times New Roman', serif; }
+h2 { font-size: 28px; color: #1d2a35; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-bottom: 10px; }
+.arcade-link { color: #f1d49a; font-size: 14px; padding-block: 12px; }
+.game-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+
+/* Pipe */
+.pipe-panel { background: #1d3346; border-radius: 18px; overflow: hidden; box-shadow: 0 13px 30px #0b24352e; }
+.pipe-heading { display: flex; justify-content: space-between; gap: 8px; padding: 11px 18px; font-size: 13px; letter-spacing: .04em; color: #dbe7ef; }
+#round-status { color: #f1d49a; white-space: nowrap; }
+.pipe { position: relative; }
+#pipe-art { display: block; width: 100%; height: auto; max-height: calc(100dvh - 150px); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#pipe-art text { font-family: 'Trebuchet MS', system-ui, sans-serif; }
+.cell { fill: transparent; cursor: pointer; }
+.cell:hover, .cell.cursor { fill: #f0b42955; stroke: #f0b429; stroke-width: 2.5; }
+.picking .cell { pointer-events: all; }
+.cell { pointer-events: none; }
+.glow { animation: glow 1.2s ease-in-out infinite alternate; }
+@keyframes glow { from { opacity: .35; } to { opacity: .85; } }
+.banner { position: absolute; left: 50%; top: 16%; transform: translate(-50%, -50%); background: #fff; color: #1d2a35; border: 2px solid #1d2a35; border-radius: 10px; padding: 10px 20px; font: 400 26px Georgia, serif; white-space: nowrap; pointer-events: none; }
+.banner.bad { border-color: #a5361f; color: #a5361f; }
+
+/* Card */
+.game-card { background: #f6efe2; color: #1d2a35; border-radius: 18px; padding: clamp(16px, 2vw, 24px); box-shadow: 0 13px 30px #0b24352e; }
+.panel { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { color: #9a4a22; font-size: 12px; font-weight: bold; letter-spacing: .08em; }
+.note, .hint { font-size: 13px; color: #5d6b75; }
+.prompt { font-size: 16px; line-height: 1.5; }
+.prompt b { font-size: 22px; }
+.choices { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.choices legend { font-size: 12px; font-weight: bold; letter-spacing: .08em; color: #9a4a22; text-transform: uppercase; margin-bottom: 8px; }
+.choices label { display: flex; align-items: flex-start; gap: 4px; min-height: 44px; padding: 10px 12px; border: 1px solid #b9b2a3; border-radius: 10px; background: #fffaf1; cursor: pointer; }
+.choices input { margin: 3px 10px 0 0; accent-color: #1d3346; }
+.choices label:has(input:checked) { border: 2px solid #1d3346; }
+.choices small { color: #5d6b75; }
+button { font: inherit; font-weight: bold; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #2b4257; background: transparent; color: inherit; cursor: pointer; }
+button:hover { background: #ebe2d0; }
+.primary { background: #a93e20; border-color: transparent; color: #fff; }
+.primary:hover { background: #853018; }
+:focus-visible { outline: 3px solid #d77d32; outline-offset: 2px; }
+.answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.answers.four { grid-template-columns: 1fr 1fr; }
+.answer { font: 800 26px 'Trebuchet MS', system-ui, sans-serif; padding: 12px 4px; background: #fff; border: 2px solid #1d3346; border-radius: 12px; color: #1d3346; font-variant-numeric: tabular-nums; }
+.answer:hover { background: #fff6dd; }
+.answer.right { background: #2e8b3a; border-color: #2e8b3a; color: #fff; }
+.answer.wrong { background: #e5dccb; border-color: #b9b2a3; color: #8a8f94; text-decoration: line-through; }
+.gate-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.gate-list li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 10px 14px; font: 700 20px 'Trebuchet MS', system-ui, sans-serif; }
+.gate-list li small { margin-left: auto; font: 400 13px 'Trebuchet MS', system-ui, sans-serif; color: #5d6b75; }
+.gate-list li.done { color: #2e7a35; }
+.gate-list li.now { box-shadow: 0 0 0 3px #f0b429; }
+.feedback { background: #fffaf1; border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.45; min-height: 48px; }
+.feedback:empty { display: none; }
+.feedback.good { background: #e4f1e1; }
+.feedback.bad { background: #fbe3dc; }
+.meter { display: grid; gap: 6px; }
+.streak { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 14px; color: #5d6b75; }
+.streak strong { font: 400 22px Georgia, serif; color: #1d2a35; }
+.streak .trick-name { color: #9a4a22; font-weight: bold; }
+.marker.faded { opacity: .35; }
+.dots { display: flex; gap: 5px; }
+.dots i { flex: 1; height: 8px; border-radius: 4px; background: #e5dccb; }
+.dots i.clean { background: #2e8b3a; }
+.dots i.done { background: #d77d32; }
+.dots i.now { background: #1d3346; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions:not(:has(button:not([hidden]))) { display: none; }
+.actions button { flex: 1 1 120px; }
+.text-button { align-self: flex-start; border: 0; padding: 4px 0; min-height: 32px; color: #5d6b75; font-weight: normal; text-decoration: underline; }
+.text-button:hover { background: none; color: #1d2a35; }
+kbd { display: inline-block; border: 1px solid #9aa8b3; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12px 'Trebuchet MS', system-ui, sans-serif; background: #fff; color: #1d2a35; }
+
+@media (max-width: 900px) {
+  .game-layout { grid-template-columns: minmax(0, 1fr); }
+  #pipe-art { max-height: none; }
+  h1 { font-size: 30px; }
+}
+@media (max-width: 420px) { .answer { font-size: 21px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

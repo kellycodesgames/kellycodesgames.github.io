@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1d3346" />
+    <meta name="description" content="Ride a snowboard halfpipe with positive and negative numbers, then find your way around it on a coordinate grid." />
+    <title>Integer Shredder · Snowday Arcade</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header class="title-row"><h1>Integer Shredder</h1><a href="/" class="arcade-link">← All games</a></header>
+      <section class="game-layout" aria-label="Integer Shredder">
+        <div class="pipe-panel">
+          <div class="pipe-heading"><span id="level-label">INTEGER SHREDDER</span><span id="round-status">READY</span></div>
+          <div class="pipe">
+            <svg id="pipe-art" viewBox="0 0 740 600" role="group" aria-label="Snowboard halfpipe"></svg>
+            <div id="banner" class="banner" hidden></div>
+          </div>
+        </div>
+
+        <section class="game-card" aria-labelledby="card-title">
+          <div id="start-panel" class="panel">
+            <p class="eyebrow">INTEGER SHREDDER</p>
+            <h2 id="card-title">Drop into the halfpipe</h2>
+            <fieldset class="choices">
+              <legend>Level</legend>
+              <label><input type="radio" name="level" value="1" checked /><span><strong>1 · The number line</strong><br /><small>Zero is the middle of the pipe. Pick the move that lands each trick.</small></span></label>
+              <label><input type="radio" name="level" value="2" /><span><strong>2 · Map the pipe</strong><br /><small>A coordinate grid on the snow and in the air. Name points and plot your run.</small></span></label>
+            </fieldset>
+            <p class="note">Practice mode: no clock. Each level has 10 rounds that start easy and build up. Right answers in a row earn bigger tricks.</p>
+            <button id="start" class="primary" type="button">Drop in →</button>
+          </div>
+
+          <div id="play-panel" class="panel" hidden>
+            <p id="play-eyebrow" class="eyebrow"></p>
+            <h2 id="play-title"></h2>
+            <p id="prompt" class="prompt"></p>
+            <div id="answers" class="answers"></div>
+            <ul id="gate-list" class="gate-list" hidden></ul>
+            <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="actions">
+              <button id="next" class="primary" type="button" hidden>Next →</button>
+              <button id="ride" class="primary" type="button" hidden>Ride the run →</button>
+            </div>
+            <p id="streak" class="streak" aria-live="polite"></p>
+            <div class="meter"><span class="eyebrow">ROUNDS</span><div id="dots" class="dots" aria-hidden="true"></div></div>
+            <p id="keys-hint" class="hint"></p>
+            <button id="quit" class="text-button" type="button">Change level</button>
+          </div>
+
+          <div id="end-panel" class="panel" hidden>
+            <p class="eyebrow">RUN SUMMARY</p>
+            <h2 id="end-title"></h2>
+            <p id="end-text"></p>
+            <div class="actions">
+              <button id="next-level" class="primary" type="button" hidden>Level 2 →</button>
+              <button id="again" type="button">Play again ↻</button>
+              <button id="change" type="button">Change level</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
