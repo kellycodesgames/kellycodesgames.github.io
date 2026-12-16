@@ -60,11 +60,11 @@ export const games = [
   {
     id: 'choreo',
     title: 'Choreo',
-    description: 'Predict a skater’s spins and twizzles far ahead, then write the rule.',
+    description: 'Predict a skater’s spins, twizzles and jumps: far ahead, by rule, and in combination.',
     href: '/games/choreo/',
     cover: new URL('./choreo/assets/choreo-cover.svg', import.meta.url).href,
     skills: ['Repeating patterns', 'Remainders', 'nth-term rules'],
-    status: 'Prototype · Spins and Twizzles',
+    status: 'Prototype · Spins, Twizzles, Jumps',
   },
   {
     id: 'cozy-bakeshop',

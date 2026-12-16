@@ -2,7 +2,7 @@
 
 A figure skater on a rink, seen from above, with a close-up of the skater in the corner. The student sets how far each spin turns and which way the skater starts, presses **Skate it!**, and watches spins 1–4. Then they predict which way the skater faces after spins 5, 6, 10 and one far spin (20, 50 or 100), tapping a compass. Calm practice: no clock.
 
-**Spins** and **Twizzles** are built. Jumps and Pairs are shown as "coming soon" buttons.
+**Spins**, **Twizzles** and **Jumps** are built. Pairs is shown as a "coming soon" button.
 
 ## Spin levels
 
@@ -33,6 +33,18 @@ A twizzle is one full turn on one foot while travelling. The student sets where 
 
 Far twizzles (20, 50 or 100) are often past the end of the 60 m rink; the answer comes with a note like "151 m, about 2½ rinks long". The skater makes exactly one full turn per twizzle, on the rink and in the close-up.
 
+## Jumps
+
+Turns in the air: single 1, double 2, triple 3, quad 4; an axel adds an extra ½ (a triple axel is 3½). Whole turns land facing the same way as take-off; an extra half turn lands facing the opposite way. The program strip becomes a notebook of jumps tried.
+
+| Stage | What the student does | To finish |
+|---|---|---|
+| 1 · Watch | Pick a jump and size, press Jump!, then say which way it landed | 4 different jumps, at least one axel and one other |
+| 2 · Find the pattern | Predict first, then watch | 4 right in a row, then answer "Which jumps land the opposite way?" and "Why?" |
+| 3 · Combine | Build a combination of 2–3 jumps (like triple axel + double toe loop) and predict | 3 right, one of them with two axels |
+
+The rink and close-up turn exactly the jump's turns (½ turn = 180°), and the close-up skater rises mid-air.
+
 ## Files
 
 - `src/spins.js` – spin math: which way the skater faces, how often it repeats, levels, unlocking
@@ -41,6 +53,7 @@ Far twizzles (20, 50 or 100) are often past the end of the 60 m rink; the answer
 - `src/twizzles.js` – twizzle math: positions, levels, reading typed working, choices
 - `src/twizzle-round.js` – one Twizzles round (no page code)
 - `src/twizzle-ui.js` – the Twizzles controls
+- `src/jumps.js`, `src/jump-round.js`, `src/jump-ui.js` – jump math, the three stages, and the Jumps controls
 - `src/main.js` – connects the page controls and switches moves
 - `assets/choreo-cover.svg` – catalog cover, rebuilt from the game's drawing code by `node games/choreo/scripts/make-cover.mjs`
 
@@ -58,7 +71,7 @@ Add `?seed=3` to the page address for a repeatable far spin, and `&unlock` to op
 
 ## Planned
 
-- Jumps (running totals of turns: triangle numbers), Pairs (one skater lifts every 4 moves, the other every 6: when do they line up?).
+- Pairs (one skater lifts every 4 moves, the other every 6: when do they line up?).
 - "Fill in the rule" and "Write the rule" ways to play, like Frost.
 
 ## Known gaps

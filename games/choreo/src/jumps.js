@@ -1,0 +1,30 @@
+// Choreo: jump math (no web page code). Turns are counted in halves so they stay whole numbers:
+// a double toe loop is 4 halves (2 turns); a double axel is 5 halves (2½ turns).
+// Every jump here turns the same way, so only the total matters: an even number of halves
+// lands facing the same way as take-off, an odd number the opposite way.
+import { DIRECTIONS } from './spins.js';
+
+export const JUMPS = [
+  { key: 'toe loop', name: 'Toe loop' }, { key: 'salchow', name: 'Salchow' }, { key: 'loop', name: 'Loop' },
+  { key: 'flip', name: 'Flip' }, { key: 'lutz', name: 'Lutz' }, { key: 'axel', name: 'Axel', extraHalf: true },
+];
+export const SIZES = [
+  { key: 'single', name: 'Single', turns: 1 }, { key: 'double', name: 'Double', turns: 2 },
+  { key: 'triple', name: 'Triple', turns: 3 }, { key: 'quad', name: 'Quad', turns: 4 },
+];
+export const JUMP_STAGES = [
+  { level: 1, name: 'Watch' }, { level: 2, name: 'Find the pattern' }, { level: 3, name: 'Combine' },
+];
+
+const jumpOf = key => JUMPS.find(j => j.key === key);
+const sizeOf = key => SIZES.find(s => s.key === key);
+
+export const halvesOf = (jump, size) => sizeOf(size).turns * 2 + (jumpOf(jump).extraHalf ? 1 : 0);
+export const comboHalves = combo => combo.reduce((sum, e) => sum + halvesOf(e.jump, e.size), 0);
+export function formatTurns(halves) {
+  const whole = Math.floor(halves / 2), half = halves % 2 ? '½' : '';
+  return whole ? `${whole}${half}` : half || '0';
+}
+export const landsFacing = halves => (halves % 2 ? 'opposite' : 'same');
+export const jumpName = ({ jump, size }) => `${sizeOf(size).name} ${jumpOf(jump).name.toLowerCase()}`;
+export const landingDirection = (start, halves) => DIRECTIONS[(DIRECTIONS.indexOf(start) + halves * 4) % 8];

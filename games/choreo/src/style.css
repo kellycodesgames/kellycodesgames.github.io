@@ -181,3 +181,28 @@ button.primary:hover { background: #1f3e74; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choices button { font-weight: 700; min-width: 80px; }
 .program li small { font-size: 11px; color: var(--ink-soft); }
+
+/* Jumps */
+.jump-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.jump-grid button, .sizes button { font-size: 15px; min-height: 42px; padding: 4px 6px; }
+.sizes { display: flex; gap: 6px; }
+.sizes button { flex: 1; }
+.jump-grid button[aria-pressed=true], .sizes button[aria-pressed=true] {
+  background: linear-gradient(180deg, #eef8ff, #bfe0fa); border-color: #7fb4e3; box-shadow: 0 0 12px #9fd0f6; color: var(--ink); font-weight: 700; }
+.predict-row { display: flex; gap: 8px; }
+.predict-row button { flex: 1; font-weight: 700; }
+.combo-box p { margin: 0 0 6px; }
+.pattern-box { display: grid; gap: 8px; }
+.pattern-box .ask { font-size: 22px; }
+.notebook { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 6px; }
+.notebook th { text-align: left; color: var(--ink-soft); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; padding: 4px 8px; }
+.notebook td { padding: 6px 8px; border-top: 1px solid var(--frost); }
+.notebook .same { color: #1d6b48; font-weight: 700; }
+.notebook .opposite { color: #9a3b12; font-weight: 700; }
+.notebook .empty td { color: var(--ink-soft); font-style: italic; }
+.jp-take { stroke: var(--ice); stroke-width: 6; stroke-linecap: round; }
+.jp-ring { fill: none; stroke: #3f78bd; stroke-width: 2.5; stroke-dasharray: 4 5; }
+.jp-half { fill: none; stroke: #3f78bd; stroke-width: 3; }
+.jp-label { font-size: 16px; font-weight: 700; fill: var(--accent); }
+.jp-take-label { font-size: 14px; font-weight: 700; fill: var(--ink-soft); }
+.air { fill: none; stroke: var(--ice); stroke-width: 3; stroke-dasharray: 5 6; }

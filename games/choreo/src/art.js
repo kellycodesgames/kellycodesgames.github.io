@@ -60,7 +60,7 @@ export function drawRink(r, known) {
 // `facing` is in compass degrees: 0 = N (back to us), 90 = E (facing right), 180 = S (facing us).
 // Body parts are placed in 3D around the skater, then flattened onto the screen,
 // so any angle works and the skater keeps some thickness when seen from the side.
-export function drawCloseupAt(costume, facing) {
+export function drawCloseupAt(costume, facing, { lift = 0 } = {}) {
   const a = facing * Math.PI / 180;
   const sin = Math.round(Math.sin(a) * 1e6) / 1e6;
   const cos = Math.round(Math.cos(a) * 1e6) / 1e6;
@@ -143,7 +143,7 @@ export function drawCloseupAt(costume, facing) {
   return `
   <ellipse class="ice-shadow" cx="${cx}" cy="352" rx="80" ry="15"/>
   ${arrow}
-  <g class="figure">${arms}${blade}${legs}${skirt}${top}${sparkles}${head}</g>`;
+  <g class="figure"${lift ? ` transform="translate(0 ${-f(lift)})"` : ''}>${arms}${blade}${legs}${skirt}${top}${sparkles}${head}</g>`;
 }
 
 // ---------- Twizzles: the rink from above, with a metre ruler along the ice ----------
@@ -193,4 +193,38 @@ export function drawTwizzleRink(r, known, rinkLength = 60) {
       <path class="facing" d="M0 -16 L0 -76 M-10 -63 L0 -80 L10 -63"/>
     </g>
   </g>`;
+}
+
+// ---------- Jumps: the rink from above with the take-off direction and the turns ----------
+// `halves` = turns in the air, counted in halves; `landed` shows the rings and the label.
+export function drawJumpRink({ start = 'N', halves = 0, landed = false, label = '' }) {
+  const c = { x: 300, y: 245 }, Rj = 118;
+  const take = point(start, Rj - 20);
+  const f2 = n => +n.toFixed(1);
+  const whole = Math.floor(halves / 2), half = halves % 2;
+  const rings = landed ? Array.from({ length: Math.min(whole, 6) }, (_, k) => `<circle class="jp-ring" r="${40 + k * 9}"/>`).join('') : '';
+  const halfArc = landed && half ? (() => {
+    const r0 = 40 + Math.min(whole, 6) * 9 + 6, a = point(start, r0), b = point(start, -r0);
+    return `<path class="jp-half" d="M${a.x} ${a.y} A ${r0} ${r0} 0 0 1 ${b.x} ${b.y}" marker-end="url(#jp-ah)"/>`;
+  })() : '';
+  const labels = ['N', 'E', 'S', 'W'].map(d => { const p = point(d, Rj + 30); return `<text class="dir" x="${p.x}" y="${p.y + 6}">${d}</text>`; }).join('');
+  return `
+  <defs><radialGradient id="ice" cx="42%" cy="48%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6e9f8"/></radialGradient>
+  <marker id="jp-ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3f78bd"/></marker></defs>
+  <rect class="boards" x="14" y="14" width="732" height="452" rx="180" fill="url(#ice)"/>
+  <line class="blue-line" x1="220" y1="14" x2="220" y2="466"/>
+  <line class="blue-line" x1="540" y1="14" x2="540" y2="466"/>
+  <g transform="translate(${c.x} ${c.y})">
+    <circle class="compass-ring" r="${Rj}"/>
+    ${labels}
+    <line class="jp-take" x1="0" y1="0" x2="${take.x}" y2="${take.y}"/>
+    <text class="jp-take-label" x="${f2(take.x * 0.6 + 12)}" y="${f2(take.y * 0.6)}" text-anchor="start">take-off</text>
+    ${rings}${halfArc}
+    <g id="jp-skater">
+      <ellipse rx="34" ry="12" class="shoulders"/>
+      <circle r="13" class="head"/>
+      <path class="facing" d="M0 -16 L0 -76 M-10 -63 L0 -80 L10 -63"/>
+    </g>
+  </g>
+  ${landed && label ? `<text class="jp-label" x="${c.x}" y="452" text-anchor="middle">${label}</text>` : ''}`;
 }

@@ -27,6 +27,10 @@
           <div class="program-wrap">
             <p class="eyebrow" id="program-title">PROGRAM</p>
             <ol id="program" class="program" aria-labelledby="program-title"></ol>
+            <table id="notebook" class="notebook" hidden>
+              <thead><tr><th scope="col">Jump</th><th scope="col">Turns</th><th scope="col">Lands facing</th></tr></thead>
+              <tbody id="notebook-rows"></tbody>
+            </table>
           </div>
           <p id="rink-text" class="sr-only" aria-live="polite"></p>
         </div>
@@ -36,7 +40,7 @@
           <div id="moves" class="chips" role="group" aria-label="Move">
             <button type="button" data-move="spins" aria-pressed="true">Spins</button>
             <button type="button" data-move="twizzles" aria-pressed="false">Twizzles</button>
-            <button type="button" data-move="jumps" disabled title="Coming soon">Jumps</button>
+            <button type="button" data-move="jumps" aria-pressed="false">Jumps</button>
             <button type="button" data-move="pairs" disabled title="Coming soon">Pairs</button>
           </div>
           <div id="levels" class="levels" role="group" aria-label="Level"></div>
@@ -109,6 +113,36 @@
             <div class="hint-row">
               <div class="actions"><button type="button" id="tw-hint">Hint</button><button type="button" id="tw-show-me" hidden>Show me</button></div>
               <p id="tw-hint-text" class="hint-text" hidden></p>
+            </div>
+          </div>
+
+          <div id="jp-panel" class="panel" hidden>
+            <p id="jp-instructions" class="small"></p>
+            <div id="jp-jumps" class="jump-grid" role="group" aria-label="Jump">
+              <button type="button" data-jump="toe loop">Toe loop</button><button type="button" data-jump="salchow">Salchow</button><button type="button" data-jump="loop">Loop</button>
+              <button type="button" data-jump="flip">Flip</button><button type="button" data-jump="lutz">Lutz</button><button type="button" data-jump="axel">Axel</button>
+            </div>
+            <div id="jp-sizes" class="sizes" role="group" aria-label="Size">
+              <button type="button" data-size="single">Single</button><button type="button" data-size="double">Double</button><button type="button" data-size="triple">Triple</button><button type="button" data-size="quad">Quad</button>
+            </div>
+            <p id="jp-turns" class="small"></p>
+            <div id="jp-combo-box" class="combo-box" hidden>
+              <p><b>Combination:</b> <span id="jp-combo"></span></p>
+              <div class="actions"><button type="button" id="jp-add">Add to combination</button><button type="button" id="jp-clear">Clear</button></div>
+            </div>
+            <div class="actions"><button type="button" id="jp-jump" class="primary">Jump!</button></div>
+            <p id="jp-ask" class="ask"></p>
+            <div id="jp-answers" class="predict-row" role="group" aria-label="Which way it lands">
+              <button type="button" data-answer="same">the same way</button><button type="button" data-answer="opposite">the opposite way</button>
+            </div>
+            <div id="jp-pattern" class="pattern-box" hidden>
+              <p id="jp-pattern-q" class="ask"></p>
+              <div id="jp-pattern-options" class="choices"></div>
+            </div>
+            <p id="jp-feedback" class="feedback" role="status"></p>
+            <div class="hint-row">
+              <div class="actions"><button type="button" id="jp-hint">Hint</button></div>
+              <p id="jp-hint-text" class="hint-text" hidden></p>
             </div>
           </div>
 
