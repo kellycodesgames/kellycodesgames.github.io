@@ -43,14 +43,17 @@ describe('writing a turn as a fraction', () => {
   it('reads nicely', () => {
     assert.deepEqual([2, 6, 3, 5, 10, 11].map(formatTurn), ['1/4', '3/4', '3/8', '5/8', '1 1/4', '1 3/8']);
   });
+  it('writes half and whole turns plainly', () => {
+    assert.deepEqual([4, 8, 12, 16].map(formatTurn), ['1/2', '1', '1 1/2', '2']);
+  });
 });
 
 describe('levels start easy and build up', () => {
   it('there are 4 levels, in order', () => {
     assert.deepEqual(SPIN_LEVELS.map(l => l.level), [1, 2, 3, 4]);
   });
-  it('level 1 is quarter turns only, using N, E, S, W', () => {
-    assert.deepEqual(SPIN_LEVELS[0].turns, [2]);
+  it('level 1 is quarter, half and full turns, using N, E, S, W', () => {
+    assert.deepEqual(SPIN_LEVELS[0].turns, [2, 4, 8]);
     assert.deepEqual(directionsFor(1), ['N', 'E', 'S', 'W']);
   });
   it('level 2 is three-quarter turns, still 4 directions', () => {
@@ -60,6 +63,10 @@ describe('levels start easy and build up', () => {
   it('level 3 uses eighths and all 8 directions', () => {
     assert.ok(SPIN_LEVELS[2].turns.every(t => t < 8 && t % 2 === 1));
     assert.equal(directionsFor(3).length, 8);
+  });
+  it('level 4 includes 1 1/2 and 2 whole turns', () => {
+    assert.ok(SPIN_LEVELS[3].turns.includes(12));
+    assert.ok(SPIN_LEVELS[3].turns.includes(16));
   });
   it('level 4 turns are more than a full turn', () => {
     assert.ok(SPIN_LEVELS[3].turns.every(t => t > 8));
@@ -88,6 +95,11 @@ describe('unlocking', () => {
 });
 
 describe('hints for a far spin', () => {
+  it('whole turns: the skater always ends facing the start', () => {
+    assert.equal(facingAt({ start: 'E', turn: 8 }, 37), 'E');
+    assert.equal(repeatsEvery(8), 1);
+    assert.equal(repeatsEvery(4), 2);
+  });
   it('3/8 turns, spin 50: repeats every 8, so it acts like spin 2', () => {
     assert.deepEqual(spinHint({ start: 'N', turn: 3 }, 50), { every: 8, laps: 6, sameAs: 2, facing: 'W' });
   });

@@ -7,10 +7,10 @@ const FOUR = ['N', 'E', 'S', 'W'];
 
 // Levels start easy and build up; each is unlocked by finishing the one before.
 export const SPIN_LEVELS = [
-  { level: 1, name: 'Quarter turns', turns: [2] },
+  { level: 1, name: 'Quarter, half and whole turns', turns: [2, 4, 8] },
   { level: 2, name: 'Three-quarter turns', turns: [6] },
   { level: 3, name: 'Eighths', turns: [1, 3, 5, 7] },
-  { level: 4, name: 'More than a full turn', turns: [10, 11, 13, 14] },
+  { level: 4, name: 'More than a full turn', turns: [10, 11, 12, 13, 14, 16] },
 ];
 
 // The compass buttons a level uses (quarter-turn levels hide the diagonals).

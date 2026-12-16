@@ -93,6 +93,14 @@ describe('hints and Show me', () => {
     assert.equal(current(r), 20);
     assert.equal(hintFor(r, 2), 'Spin 20 is exactly 5 full cycles of 4 spins, so the skater is back to facing N.');
   });
+  it('a whole-turn hint says the skater always ends facing the start', () => {
+    const r = level1();
+    setTurn(r, +1); setTurn(r, +1); // 1/4 → 1/2 → 1
+    assert.equal(r.turn, 8);
+    skate(r);
+    for (let i = 0; i < 3; i++) answer(r, facingAt(r, current(r)));
+    assert.equal(hintFor(r, 2), 'Each spin is a whole turn, so after every spin the skater faces N again.');
+  });
   it('Show me does nothing until both hints are used', () => {
     const r = level1();
     skate(r);

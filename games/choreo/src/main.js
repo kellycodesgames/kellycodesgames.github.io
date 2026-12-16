@@ -1,7 +1,7 @@
 // Choreo page: connects the round (round.js) to the controls and drawings (art.js).
 import { SPIN_LEVELS, DIRECTIONS, directionsFor, facingAt, formatTurn, newProgress, isLevelOpen, finishLevel } from './spins.js';
 import { createRound, setTurn, setStart, skate, current, answer, hintFor, HINT_COUNT, showAnswer } from './round.js';
-import { drawRink, drawCloseup } from './art.js';
+import { drawRink, drawCloseupAt } from './art.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -11,42 +11,88 @@ const progress = newProgress(); // in memory: each visit starts fresh
 if (params.has('unlock')) SPIN_LEVELS.forEach(l => l.level < 4 && finishLevel(progress, l.level));
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-let r, level = 1, costume = 'dress', hints = 0, angle = null, timers = [];
+let r, level = 1, costume = 'dress', hints = 0;
 
 const known = () => [...r.shownSpins, ...r.solved, ...r.shown].sort((a, b) => a - b);
 const latest = () => (known().length ? Math.max(...known()) : 0);
 
 // ---------- skater turning ----------
-function clearTimers() { timers.forEach(clearTimeout); timers = []; $('closeup').classList.remove('spinning'); }
-function turnSkaterTo(n, { animate = true } = {}) {
-  const target = DIRECTIONS.indexOf(facingAt(r, n)) * 45;
+// One angle drives both the rink and the close-up: compass degrees (0 = N, 90 = E), counted
+// upward without wrapping, so it always equals start + spins × turn exactly.
+let angle = 0, shownSpin = 0, anim = null;
+const ease = t => 1 - (1 - t) ** 3;
+const easeInOut = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+
+function paint(spinLabel = shownSpin) {
   const g = $('skater-turn');
-  if (angle === null || !animate) {
-    angle = target;
-  } else {
-    // Short jumps turn the real amount; far jumps land the right way after one extra lap.
-    const from = ((angle % 360) + 360) % 360;
-    const steps = n - (turnSkaterTo.last ?? 0);
-    angle += steps >= 1 && steps <= 4 ? r.turn * 45 * steps : ((target - from + 360) % 360) + 360;
-  }
-  turnSkaterTo.last = n;
-  if (g) g.style.transform = `rotate(${angle}deg)`;
-  $('closeup-text').innerHTML = n === 0 ? `Ready · facing <b>${r.start}</b>` : `Spin ${n} · facing <b>${facingAt(r, n)}</b>`;
-  $('rink-text').textContent = n === 0 ? `The skater starts facing ${r.start}.` : `After spin ${n} the skater faces ${facingAt(r, n)}.`;
-  if (animate && !still.matches) {
-    $('closeup').classList.add('spinning');
-    timers.push(setTimeout(() => $('closeup').classList.remove('spinning'), 650));
-  }
+  if (g) g.setAttribute('transform', `rotate(${angle})`);
+  const facing = ((angle % 360) + 360) % 360;
+  $('closeup-art').innerHTML = drawCloseupAt(costume, facing);
+  $('closeup').dataset.angle = String(angle);
+  $('closeup').dataset.facing = DIRECTIONS[Math.round(facing / 45) % 8];
+  const at = DIRECTIONS[Math.round(facing / 45) % 8];
+  $('closeup-text').innerHTML = spinLabel === 0 ? `Ready · facing <b>${r.start}</b>`
+    : anim ? `Spin ${spinLabel} …` : `Spin ${spinLabel} · facing <b>${at}</b>`;
+}
+function announce() {
+  $('rink-text').textContent = shownSpin === 0 ? `The skater starts facing ${r.start}.`
+    : `After spin ${shownSpin} the skater faces ${facingAt(r, shownSpin)}.`;
+}
+function resetSkater() {
+  if (anim) cancelAnimationFrame(anim.raf);
+  anim = null; shownSpin = 0;
+  angle = DIRECTIONS.indexOf(r.start) * 45;
+}
+// Jump an unfinished turn to its end (e.g. the student answers while the skater is still spinning).
+function finishTurn() {
+  if (!anim) return;
+  cancelAnimationFrame(anim.raf);
+  angle = anim.to; shownSpin = anim.toSpin; anim = null;
+  paint(); announce();
+}
+// Turn from the spin on show to spin n: exactly (n − shown) × the turn, always clockwise.
+// Up to 4 spins play one at a time; more play as one fast spin while the counter ticks up.
+function spinTo(n) {
+  finishTurn();
+  const steps = n - shownSpin, per = r.turn * 45, from = angle, fromSpin = shownSpin;
+  if (steps <= 0) return;
+  const to = from + steps * per;
+  if (still.matches) { angle = to; shownSpin = n; paint(); announce(); return; }
+  const each = Math.min(1100, 420 + per * 0.9), pause = 220;
+  const duration = steps <= 4 ? steps * (each + pause) : Math.min(4500, 1500 + steps * 40);
+  const t0 = performance.now();
+  anim = { to, toSpin: n, raf: 0 };
+  const tick = now => {
+    const e = now - t0;
+    let done; // spins completed so far (can be fractional)
+    if (steps <= 4) {
+      const k = Math.min(steps - 1, Math.floor(e / (each + pause)));
+      done = Math.min(steps, k + ease(Math.min(1, (e - k * (each + pause)) / each)));
+    } else {
+      done = steps * easeInOut(Math.min(1, e / duration));
+    }
+    if (e >= duration) { anim = null; angle = to; shownSpin = n; paint(); announce(); return; }
+    angle = from + done * per;
+    paint(fromSpin + Math.max(1, Math.min(steps, Math.ceil(done - 1e-9))));
+    anim.raf = requestAnimationFrame(tick);
+  };
+  anim.raf = requestAnimationFrame(tick);
+}
+
+function drawPie() {
+  // The turn as a slice of a circle, starting at N and going clockwise; whole turns fill it.
+  const whole = Math.floor(r.turn / 8), part = r.turn % 8, R = 18;
+  const end = part / 8 * 2 * Math.PI;
+  const x = (R * Math.sin(end)).toFixed(2), y = (-R * Math.cos(end)).toFixed(2);
+  const slice = part ? `<path class="pie-slice" d="M0 0 L0 ${-R} A ${R} ${R} 0 ${part > 4 ? 1 : 0} 1 ${x} ${y} Z"/>` : '';
+  $('turn-pie').innerHTML = `<circle class="pie-base${whole ? ' full' : ''}" r="${R}"/>${slice}
+    ${whole > 1 ? `<text class="pie-count" y="5">×${whole}</text>` : ''}`;
 }
 
 // ---------- drawing ----------
 function drawRinkNow() {
   $('rink').innerHTML = drawRink(r, r.stage === 'make' ? [] : known());
-  const g = $('skater-turn');
-  g.style.transition = 'none';
-  g.style.transform = `rotate(${angle ?? 0}deg)`;
-  g.getBoundingClientRect();
-  g.style.transition = '';
+  paint();
 }
 
 function drawProgram() {
@@ -79,6 +125,7 @@ function drawControls() {
   }).join('');
   $('level-name').textContent = L.name;
   $('turn-value').textContent = formatTurn(r.turn);
+  drawPie();
   $('start-value').textContent = r.start;
   const one = L.turns.length === 1;
   $('turn-down').disabled = one; $('turn-up').disabled = one;
@@ -124,29 +171,24 @@ function resetHints() { hints = 0; $('hint-text').hidden = true; $('hint-text').
 
 // ---------- flow ----------
 function newRound(atLevel = level) {
-  clearTimers();
   level = atLevel;
   r = createRound({ level, random });
-  angle = null; turnSkaterTo.last = 0;
+  resetSkater();
   resetHints(); say('');
-  drawRinkNow();
-  turnSkaterTo(0, { animate: false });
-  drawAll();
+  drawAll(); announce();
 }
 
 function changeDial(fn, by) {
   fn(r, by);
-  angle = null; turnSkaterTo.last = 0;
-  turnSkaterTo(0, { animate: false });
-  drawAll();
+  resetSkater();
+  drawAll(); announce();
 }
 
 function doSkate() {
   skate(r);
   drawAll();
   // Spins 1–4 play one after another; the program and questions are ready straight away.
-  if (still.matches) { turnSkaterTo(4, { animate: false }); return; }
-  [1, 2, 3, 4].forEach((n, i) => timers.push(setTimeout(() => turnSkaterTo(n), 150 + i * 750)));
+  spinTo(4);
 }
 
 function pick(dir) {
@@ -155,11 +197,11 @@ function pick(dir) {
   const res = answer(r, dir);
   say(res.message, res.correct ? 'good' : 'bad');
   if (!res.correct) return;
-  clearTimers();
   resetHints();
   if (r.done && r.earned) finishLevel(progress, level);
+  finishTurn();
   drawRinkNow();
-  turnSkaterTo(n);
+  spinTo(n);
   drawProgram(); drawControls();
 }
 
@@ -190,7 +232,7 @@ $('show-me').onclick = () => {
   if (!res) return;
   say(`Spin ${res.spin} faces ${res.facing}. ${res.working}`, '');
   resetHints();
-  drawRinkNow(); turnSkaterTo(n);
+  finishTurn(); drawRinkNow(); spinTo(n);
   drawProgram(); drawControls();
 };
 $('next-level').onclick = () => newRound(level + 1);
@@ -201,11 +243,10 @@ $('costume').onclick = e => {
   costume = b.dataset.costume;
   for (const x of $('costume').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
   $('closeup').dataset.costume = costume;
-  $('closeup-art').innerHTML = drawCloseup(costume);
+  if (!anim) paint();
 };
 
-$('closeup-art').innerHTML = drawCloseup(costume);
 newRound(1);
 
 // For the browser checks.
-window.choreo = { round: () => r, answerFor: x => facingAt(x, current(x)) };
+window.choreo = { round: () => r, answerFor: x => facingAt(x, current(x)), angle: () => angle, moving: () => !!anim };

@@ -43,17 +43,23 @@
           <p id="level-name" class="level-name"></p>
 
           <div id="make" class="panel">
-            <div class="dial-row"><span>Each spin turns</span>
+            <ol id="how-to" class="how-to">
+              <li>Choose how far each spin turns (always clockwise ↻) and which way the skater starts.</li>
+              <li>Press <b>Skate it!</b> to watch spins 1 to 4.</li>
+              <li>Predict which way the skater faces later on.</li>
+            </ol>
+            <div class="dial-row"><span class="turn-label"><svg id="turn-pie" class="turn-pie" viewBox="-22 -22 44 44" aria-hidden="true"></svg>Each spin turns</span>
               <span class="dial"><button type="button" id="turn-down" aria-label="Previous turn size">−</button><output id="turn-value"></output><button type="button" id="turn-up" aria-label="Next turn size">+</button></span></div>
             <div class="dial-row"><span>Starts facing</span>
               <span class="dial"><button type="button" id="start-down" aria-label="Previous start direction">−</button><output id="start-value"></output><button type="button" id="start-up" aria-label="Next start direction">+</button></span></div>
-            <p class="small">Spins always turn clockwise.</p>
+            <p class="small"><span class="cw" aria-hidden="true">↻</span> Spins always turn <b>clockwise</b>, the way a clock's hands move: N → E → S → W.</p>
             <div class="actions"><button type="button" id="skate" class="primary">Skate it!</button><button type="button" id="surprise">Surprise me</button></div>
           </div>
 
           <div id="predict" class="panel" hidden>
             <ol id="steps" class="steps" aria-label="Spins to predict"></ol>
             <p id="ask" class="ask"></p>
+            <p id="predict-how" class="small">Tap the direction on the compass. Use the program and the rink to help.</p>
             <div id="compass" class="compass" role="group" aria-label="Directions">
               <button type="button" data-dir="NW">NW</button><button type="button" data-dir="N">N</button><button type="button" data-dir="NE">NE</button>
               <button type="button" data-dir="W">W</button><span class="compass-mid" aria-hidden="true">⛸</span><button type="button" data-dir="E">E</button>

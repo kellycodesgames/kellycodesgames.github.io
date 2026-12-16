@@ -10,14 +10,16 @@ Spins always turn clockwise. Each level opens when the student predicts the far 
 
 | Level | Turns | Compass |
 |---|---|---|
-| Level 1 | Quarter turns (1/4) | N, E, S, W only |
+| Level 1 | Quarter, half and whole turns (1/4, 1/2, 1) | N, E, S, W only |
 | Level 2 | Three-quarter turns (3/4), "the long way round" | N, E, S, W only |
 | Level 3 | Eighths: 1/8, 3/8, 5/8, 7/8 | All 8 directions |
-| Level 4 | More than a full turn: 1¼, 1⅜, 1⅝, 1¾ (the extra full turn changes nothing) | All 8 directions |
+| Level 4 | More than a full turn: 1¼, 1⅜, 1½, 1⅝, 1¾, 2 (the extra full turn changes nothing) | All 8 directions |
 
 Help: two hints, then **Show me**. For far spins the hints say how often the skater faces the start again (for example every 8 spins), then that spin 50 is 6 full cycles of 8 plus 2, so it faces the same way as spin 2.
 
-**Costume:** dress, or trousers and a shirt. Only the clothes change.
+**Close-up:** shows the skater as seen from the south side of the rink (facing S = facing us, N = back to us). It turns by exactly the same amount as the rink arrow. Far spins play as one fast spin with a counter.
+
+**Costume:** a dress (hair in a bun), or trousers and a shirt (short hair).
 
 ## Files
 

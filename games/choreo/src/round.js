@@ -67,6 +67,11 @@ export function hintFor(r, k) {
       : `Start at ${from} and turn ${turn} clockwise${n - prev > 1 ? `, ${n - prev} times` : ''}.`;
   }
   const h = spinHint(r, n);
+  if (h.every === 1) {
+    return k === 1
+      ? `Each spin turns ${turn} clockwise. Look where the skater ends up after each spin.`
+      : `Each spin is a whole turn, so after every spin the skater faces ${r.start} again.`;
+  }
   if (k === 1) return `Look at the program: the skater faces ${r.start} again every ${h.every} spins.`;
   if (h.sameAs === h.every) return `Spin ${n} is exactly ${h.laps + 1} full cycles of ${h.every} spins, so the skater is back to facing ${r.start}.`;
   return `Spin ${n} is ${h.laps} full cycles of ${h.every} spins, then ${h.sameAs} more, so it faces the same way as spin ${h.sameAs}.`;

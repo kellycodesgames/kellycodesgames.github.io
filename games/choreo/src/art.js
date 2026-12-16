@@ -43,7 +43,12 @@ export function drawRink(r, known) {
     ${labels}
     <circle class="start-dot" cx="${start.x}" cy="${start.y}" r="6"><title>Start</title></circle>
     ${ghosts}
-    <g id="skater-turn" class="skater-turn">
+    <g class="clockwise-cue" aria-hidden="true">
+      <path d="M${-(R + 46) * Math.cos(Math.PI / 3)} ${-(R + 46) * Math.sin(Math.PI / 3)} A ${R + 46} ${R + 46} 0 0 1 ${(R + 46) * Math.cos(Math.PI / 3)} ${-(R + 46) * Math.sin(Math.PI / 3)}"/>
+      <path class="head" d="M${(R + 46) * Math.cos(Math.PI / 3) - 14} ${-(R + 46) * Math.sin(Math.PI / 3) - 8} L${(R + 46) * Math.cos(Math.PI / 3)} ${-(R + 46) * Math.sin(Math.PI / 3)} L${(R + 46) * Math.cos(Math.PI / 3) - 6} ${-(R + 46) * Math.sin(Math.PI / 3) + 14}"/>
+      <text x="${-(R + 46) * Math.cos(Math.PI / 3) - 8}" y="${-(R + 46) * Math.sin(Math.PI / 3) - 4}" text-anchor="end">clockwise</text>
+    </g>
+    <g id="skater-turn">
       <ellipse rx="34" ry="12" class="shoulders"/>
       <circle r="13" class="head"/>
       <path class="facing" d="M0 -16 L0 -76 M-10 -63 L0 -80 L10 -63"/>
@@ -51,24 +56,77 @@ export function drawRink(r, known) {
   </g>`;
 }
 
-// The close-up skater, front view in an upright spin. Only the costume changes.
-export function drawCloseup(costume) {
-  const legs = costume === 'dress'
-    ? `<path class="leg" d="M134 208 L132 260 L114 296"/><path class="leg" d="M118 208 L118 330"/>`
-    : `<path class="leg trouser" d="M134 196 L132 260 L114 296"/><path class="leg trouser" d="M118 196 L118 330"/>`;
+// The close-up skater, seen from the south edge of the rink (the viewer stands at S, looking N).
+// `facing` is in compass degrees: 0 = N (back to us), 90 = E (profile, facing right),
+// 180 = S (facing us), 270 = W. Any angle works, so a turn can be animated smoothly.
+export function drawCloseupAt(costume, facing) {
+  const a = facing * Math.PI / 180;
+  const side = Math.sin(a);          // +1 facing right (E), -1 facing left (W)
+  const toward = Math.round(-Math.cos(a) * 1e6) / 1e6;      // +1 facing us (S), -1 facing away (N)
+  const width = 0.38 + 0.62 * Math.abs(toward); // how wide the body looks from here
+  const cx = 125;
+  const f = n => +n.toFixed(1);
+  const sx = x => f(cx + (x - cx) * width);     // squeeze toward the middle
+
+  // Gold arrow on the ice, in perspective, pointing the way the skater faces.
+  const ice = { x: cx, y: 352 };
+  const tip = { x: f(ice.x + 62 * side), y: f(ice.y + 13 * toward) };
+  const arrowAngle = Math.atan2(tip.y - ice.y, tip.x - ice.x);
+  const head = k => `${f(tip.x - 12 * Math.cos(arrowAngle + k))},${f(tip.y - 12 * Math.sin(arrowAngle + k))}`;
+  const arrow = `<path class="cu-arrow" d="M${ice.x} ${ice.y} L${tip.x} ${tip.y} M${head(0.5)} L${tip.x} ${tip.y} L${head(-0.5)}"/>`;
+
+  // Free leg: bent, foot crossed in front of the standing leg, in the facing direction.
+  const knee = { x: f(cx + 4 + 20 * side), y: 262 };
+  const foot = { x: f(cx + 2 + 8 * side), y: 298 };
+  const legClass = costume === 'dress' ? 'leg' : 'leg trouser';
+  const freeLeg = `<path class="${legClass}" d="M${f(cx + 6 * width)} ${costume === 'dress' ? 208 : 196} L${knee.x} ${knee.y} L${foot.x} ${foot.y}"/>
+    <path class="boot" d="M${f(foot.x - 7)} ${foot.y - 6} h14 v12 h-14 z"/>`;
+  const standLeg = `<path class="${legClass}" d="M${f(cx - 6 * width)} ${costume === 'dress' ? 208 : 196} L${cx - 4} 330"/>
+    <path class="boot" d="M${cx - 12} 322 h16 v20 h-16 z"/>`;
+  const bladeHalf = 4 + 18 * Math.abs(side);
+  const blade = `<path class="blade" d="M${f(cx - 4 - bladeHalf * Math.sign(side || 1))} 346 H${f(cx - 4 + bladeHalf * Math.sign(side || 1))}"/>`;
+
+  // Body.
   const top = costume === 'dress'
-    ? `<path class="bodice" d="M110 116 L140 116 L144 170 L106 170 Z"/><path class="skirt" d="M106 168 L144 168 L172 206 C 150 214, 100 214, 78 206 Z"/>`
-    : `<path class="bodice" d="M108 116 L142 116 L146 200 L104 200 Z"/><path class="belt" d="M104 196 h42"/>`;
+    ? `<path class="bodice" d="M${sx(110)} 116 L${sx(140)} 116 L${sx(144)} 170 L${sx(106)} 170 Z"/>
+       <path class="skirt" d="M${sx(106)} 168 L${sx(144)} 168 L${sx(170)} 206 C ${sx(150)} 214, ${sx(100)} 214, ${sx(80)} 206 Z"/>`
+    : `<path class="bodice" d="M${sx(108)} 116 L${sx(142)} 116 L${sx(146)} 200 L${sx(104)} 200 Z"/>
+       <path class="belt" d="M${sx(104)} 196 H${sx(146)}"/>`;
+  const arms = `<path class="arms" d="M${sx(104)} 132 C ${sx(80)} 100, ${sx(92)} 52, ${cx} 46 C ${sx(158)} 52, ${sx(170)} 100, ${sx(146)} 132"/>`;
+
+  // Head: face features slide toward the facing side; hair bun sits at the back of the head.
+  const faceShow = toward > -0.15;
+  const eyes = faceShow
+    ? [-1, 1].map(k => `<circle class="eye" cx="${f(cx + 9 * side + k * 5.5 * Math.max(toward, 0.05))}" cy="94" r="1.9"/>`).join('')
+      + `<path class="mouth" d="M${f(cx + 10 * side - 3 * Math.max(toward, .2))} 103 q${f(3 * Math.max(toward, .2))} 3 ${f(6 * Math.max(toward, .2))} 0"/>`
+    : '';
+  const short = costume === 'trousers'; // short, neutral hair; the dress costume has a bun
+  const bun = short ? '' : `<circle class="bun" cx="${f(cx - 17 * side)}" cy="${f(84 - 4 * Math.max(-toward, 0))}" r="8"/>`;
+  let hairCap;
+  if (short) {
+    const nape = Math.abs(side) > 0.2
+      ? `<ellipse class="hair short-side" cx="${f(cx - 11 * side)}" cy="93" rx="${f(7 * Math.abs(side))}" ry="10"/>` : '';
+    hairCap = toward >= 0
+      ? `<path class="hair short" d="M107 97 C 104 70, 146 70, 143 97 C 140 88, 132 84, 125 85 C 118 84, 110 88, 107 97Z"/>${nape}`
+      : `<path class="hair short" d="M107 101 C 103 70, 147 70, 143 101 C 136 106, 114 106, 107 101Z"/>`;
+  } else {
+    hairCap = toward >= 0
+      ? `<path class="hair" d="M108 92 C 108 74, 142 74, 142 92 C 136 84, 116 84, 108 92Z"/>`
+      : `<circle class="hair" cx="${cx}" cy="94" r="17.5"/>`;
+  }
+  const headParts = toward >= 0
+    ? `${bun}<circle class="face" cx="${cx}" cy="96" r="17"/>${hairCap}${eyes}`
+    : `<circle class="face" cx="${cx}" cy="96" r="17"/>${hairCap}${eyes}${bun}`;
+
+  // Draw order: the free leg is in front when the skater faces us, behind when facing away.
+  const body = toward >= 0
+    ? `${standLeg}${top}${freeLeg}`
+    : `${freeLeg}${standLeg}${top}`;
+
   return `
-  <ellipse class="ice-shadow" cx="125" cy="352" rx="80" ry="14"/>
-  <g class="swirls"><path d="M40 170 A 90 30 0 0 0 210 170"/><path d="M60 250 A 70 22 0 0 0 190 250"/></g>
-  <g class="figure">
-    <path class="arms" d="M104 132 C 80 100, 92 52, 125 46 C 158 52, 170 100, 146 132"/>
-    <circle class="face" cx="125" cy="96" r="17"/>
-    <path class="hair" d="M108 92 C 108 74, 142 74, 142 92 C 136 84, 116 84, 108 92Z"/>
-    ${legs}${top}
-    <g class="sparkles"><circle cx="118" cy="132" r="2"/><circle cx="130" cy="146" r="2"/><circle cx="122" cy="160" r="2"/></g>
-    <path class="boot" d="M110 322 h16 v20 h-20 z"/><path class="blade" d="M100 348 h32"/>
-    <path class="boot" d="M106 290 l14 6 l-6 16 l-16 -4 z"/>
+  <ellipse class="ice-shadow" cx="${cx}" cy="352" rx="80" ry="15"/>
+  ${arrow}
+  <g class="figure">${blade}${body}${arms}${headParts}
+    ${costume === 'dress' && toward >= 0 ? '<g class="sparkles"><circle cx="118" cy="132" r="2"/><circle cx="130" cy="146" r="2"/><circle cx="122" cy="160" r="2"/></g>' : ''}
   </g>`;
 }

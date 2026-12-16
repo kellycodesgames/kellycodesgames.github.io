@@ -164,5 +164,97 @@ describe('Choreo page', () => {
     await page.close();
   });
 
+  it('shows plain instructions and that spins go clockwise', async () => {
+    const page = await open();
+    assert.match(await page.textContent('#how-to'), /Skate it!/);
+    assert.match(await page.textContent('#how-to'), /clockwise/i);
+    assert.ok(await page.isVisible('#rink .clockwise-cue'), 'clockwise arrow drawn on the rink');
+    assert.ok(await page.isVisible('#turn-pie'), 'turn size shown as a slice of a circle');
+    await page.click('#skate');
+    assert.match(await page.textContent('#predict-how'), /tap/i);
+    await page.close();
+  });
+
+  it('level 1 offers 1/4, 1/2 and 1 whole turn', async () => {
+    const page = await open();
+    const seen = [];
+    for (let i = 0; i < 3; i++) { seen.push(await page.textContent('#turn-value')); await page.click('#turn-up'); }
+    assert.deepEqual(seen, ['1/4', '1/2', '1']);
+    await page.close();
+  });
+
+  it('the skater turns exactly the right amount, and the close-up always matches the rink', async () => {
+    const page = await open('?checks&seed=3&unlock');
+    await page.click('#levels [data-level="3"]');
+    await page.click('#turn-up'); // 3/8 of a turn = 135° per spin
+    // Every frame: the close-up and the rink must show the same angle, and it may only grow (clockwise).
+    await page.evaluate(() => {
+      window.trace = { bad: [], back: 0, last: null };
+      (function f() {
+        const a = window.choreo.angle(), c = Number(document.getElementById('closeup').dataset.angle);
+        if (Math.abs(a - c) > 0.01) window.trace.bad.push([a, c]);
+        if (window.trace.last !== null && a < window.trace.last - 0.01) window.trace.back++;
+        window.trace.last = a;
+        requestAnimationFrame(f);
+      })();
+    });
+    const settle = () => page.waitForFunction(() => !window.choreo.moving(), null, { timeout: 15000 });
+    await page.click('#skate'); await settle();
+    assert.equal(await page.evaluate(() => window.choreo.angle()), 4 * 135, 'spins 1–4: 4 × 135°');
+    for (const [n, total] of [[5, 5], [6, 6], [10, 10]]) {
+      await page.click(`#compass [data-dir="${await rightAnswer(page)}"]`); await settle();
+      assert.equal(await page.evaluate(() => window.choreo.angle()), total * 135, `after spin ${n}`);
+    }
+    const far = (await round(page)).targets[3];
+    await page.click(`#compass [data-dir="${await rightAnswer(page)}"]`); await settle();
+    assert.equal(await page.evaluate(() => window.choreo.angle()), far * 135, `after spin ${far}: ${far} × 135°`);
+    assert.match(await page.textContent('#closeup-text'), new RegExp(`Spin ${far}\\b`));
+    const trace = await page.evaluate(() => window.trace);
+    assert.deepEqual(trace.bad, [], 'close-up angle always equals rink angle');
+    assert.equal(trace.back, 0, 'never turns anticlockwise');
+    await page.close();
+  });
+
+  it('the close-up view matches the facing direction (seen from the south side)', async () => {
+    const page = await open();
+    await page.click('#skate');
+    await page.waitForFunction(() => !window.choreo.moving(), null, { timeout: 15000 });
+    assert.equal(await page.getAttribute('#closeup', 'data-facing'), 'N'); // 4 quarter turns from N
+    assert.equal(await page.locator('#closeup .eye').count(), 0, 'facing N = back to us, no face');
+    await page.click('#compass [data-dir="E"]');
+    await page.waitForFunction(() => !window.choreo.moving(), null, { timeout: 15000 });
+    assert.equal(await page.getAttribute('#closeup', 'data-facing'), 'E');
+    await page.close();
+  });
+
+  it('trousers costume has short hair with no bun', async () => {
+    const page = await open();
+    assert.equal(await page.locator('#closeup .bun').count(), 1);
+    await page.click('#costume [data-costume="trousers"]');
+    assert.equal(await page.locator('#closeup .bun').count(), 0);
+    assert.equal(await page.locator('#closeup .hair.short').count(), 1);
+    await page.close();
+  });
+
+  it('on the landing page, Choreo\'s card is as tall as the others, whatever the font', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    // The landing page imports its CSS through Vite; stand in for that here.
+    await page.route(/\.css$/, async route => {
+      if (route.request().resourceType() !== 'script') return route.continue();
+      const css = fs.readFileSync(path.join(ROOT, new URL(route.request().url()).pathname), 'utf8');
+      await route.fulfill({ contentType: 'text/javascript', body: `const s = document.createElement('style'); s.textContent = ${JSON.stringify('${css}')}; document.head.append(s);`.replace(JSON.stringify('${css}'), JSON.stringify(css)) });
+    });
+    await page.goto(`${base}/`);
+    await page.waitForSelector('a[href="/games/choreo/"]');
+    for (const font of ['Arial', 'Liberation Sans', 'DejaVu Sans']) {
+      await page.addStyleTag({ content: `:root { font-family: '${font}' !important; }` });
+      const cards = await page.$$eval('.game-card-link', els => els.map(e => { const r = e.getBoundingClientRect(); return { id: e.dataset.game, top: Math.round(r.top), height: Math.round(r.height) }; }));
+      const choreo = cards.find(c => c.id === 'choreo');
+      for (const c of cards.filter(c => c.top === choreo.top)) assert.equal(choreo.height, c.height, `${font}: choreo vs ${c.id}`);
+    }
+    await page.close();
+  });
+
   it('had no script errors', () => assert.deepEqual(errors, []));
 });
