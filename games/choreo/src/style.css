@@ -69,6 +69,9 @@ h2 { font: italic 500 30px/1.15 var(--magic); color: var(--accent); }
 .belt { stroke: var(--gold) !important; stroke-width: 4 !important; }
 .sparkles circle { fill: #fff; stroke: none !important; }
 .boot { fill: #fff; }
+.boot-edge { fill: none; stroke: var(--ink) !important; stroke-width: 11 !important; }
+.boot-fill { fill: none; stroke: #fff !important; stroke-width: 7 !important; }
+.face { stroke: none !important; }
 .blade { stroke: #8aa3bf !important; stroke-width: 3 !important; }
 @media (prefers-reduced-motion: no-preference) {
   .program li { animation: appear .5s ease-out both; }

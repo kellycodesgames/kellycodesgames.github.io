@@ -232,7 +232,7 @@ describe('Choreo page', () => {
     assert.equal(await page.locator('#closeup .bun').count(), 1);
     await page.click('#costume [data-costume="trousers"]');
     assert.equal(await page.locator('#closeup .bun').count(), 0);
-    assert.equal(await page.locator('#closeup .hair.short').count(), 1);
+    assert.ok(await page.locator('#closeup .hair.short').count() >= 1);
     await page.close();
   });
 

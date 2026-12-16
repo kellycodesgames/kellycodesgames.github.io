@@ -57,76 +57,79 @@ export function drawRink(r, known) {
 }
 
 // The close-up skater, seen from the south edge of the rink (the viewer stands at S, looking N).
-// `facing` is in compass degrees: 0 = N (back to us), 90 = E (profile, facing right),
-// 180 = S (facing us), 270 = W. Any angle works, so a turn can be animated smoothly.
+// `facing` is in compass degrees: 0 = N (back to us), 90 = E (facing right), 180 = S (facing us).
+// Body parts are placed in 3D around the skater, then flattened onto the screen,
+// so any angle works and the skater keeps some thickness when seen from the side.
 export function drawCloseupAt(costume, facing) {
   const a = facing * Math.PI / 180;
-  const side = Math.sin(a);          // +1 facing right (E), -1 facing left (W)
-  const toward = Math.round(-Math.cos(a) * 1e6) / 1e6;      // +1 facing us (S), -1 facing away (N)
-  const width = 0.38 + 0.62 * Math.abs(toward); // how wide the body looks from here
+  const sin = Math.round(Math.sin(a) * 1e6) / 1e6;
+  const cos = Math.round(Math.cos(a) * 1e6) / 1e6;
+  const toward = -cos; // +1 facing us, -1 back to us
   const cx = 125;
   const f = n => +n.toFixed(1);
-  const sx = x => f(cx + (x - cx) * width);     // squeeze toward the middle
+  // lat = to the skater's right, fwd = in front of the skater. Returns screen x and depth (+ = nearer us).
+  const at = (lat, fwd) => ({ x: f(cx + lat * cos + fwd * sin), depth: lat * sin - fwd * cos });
+  const dress = costume === 'dress';
 
-  // Gold arrow on the ice, in perspective, pointing the way the skater faces.
-  const ice = { x: cx, y: 352 };
-  const tip = { x: f(ice.x + 62 * side), y: f(ice.y + 13 * toward) };
-  const arrowAngle = Math.atan2(tip.y - ice.y, tip.x - ice.x);
-  const head = k => `${f(tip.x - 12 * Math.cos(arrowAngle + k))},${f(tip.y - 12 * Math.sin(arrowAngle + k))}`;
-  const arrow = `<path class="cu-arrow" d="M${ice.x} ${ice.y} L${tip.x} ${tip.y} M${head(0.5)} L${tip.x} ${tip.y} L${head(-0.5)}"/>`;
+  // Gold arrow on the ice, pointing the way the skater faces.
+  const tip = { x: f(cx + 62 * sin), y: f(352 + 13 * toward) };
+  const ang = Math.atan2(tip.y - 352, tip.x - cx);
+  const barb = k => `${f(tip.x - 12 * Math.cos(ang + k))},${f(tip.y - 12 * Math.sin(ang + k))}`;
+  const arrow = `<path class="cu-arrow" d="M${cx} 352 L${tip.x} ${tip.y} M${barb(0.5)} L${tip.x} ${tip.y} L${barb(-0.5)}"/>`;
 
-  // Free leg: bent, foot crossed in front of the standing leg, in the facing direction.
-  const knee = { x: f(cx + 4 + 20 * side), y: 262 };
-  const foot = { x: f(cx + 2 + 8 * side), y: 298 };
-  const legClass = costume === 'dress' ? 'leg' : 'leg trouser';
-  const freeLeg = `<path class="${legClass}" d="M${f(cx + 6 * width)} ${costume === 'dress' ? 208 : 196} L${knee.x} ${knee.y} L${foot.x} ${foot.y}"/>
-    <path class="boot" d="M${f(foot.x - 7)} ${foot.y - 6} h14 v12 h-14 z"/>`;
-  const standLeg = `<path class="${legClass}" d="M${f(cx - 6 * width)} ${costume === 'dress' ? 208 : 196} L${cx - 4} 330"/>
-    <path class="boot" d="M${cx - 12} 322 h16 v20 h-16 z"/>`;
-  const bladeHalf = 4 + 18 * Math.abs(side);
-  const blade = `<path class="blade" d="M${f(cx - 4 - bladeHalf * Math.sign(side || 1))} 346 H${f(cx - 4 + bladeHalf * Math.sign(side || 1))}"/>`;
+  // Legs. Standing leg straight down; free leg bent with its foot crossed in front of the standing shin.
+  const legClass = dress ? 'leg' : 'leg trouser';
+  const hipY = dress ? 204 : 196;
+  const sHip = at(-6, 0), sAnkle = at(-4, 0);
+  const fHip = at(6, 0), fKnee = at(4, 20), fAnkle = at(-3, 9);
+  const boot = (p, y) => {
+    const toe = at(p.lat, p.fwd + 11);
+    const d = `M${p.x} ${y} L${toe.x} ${y + 4}`;
+    return `<path class="boot-edge" d="${d}"/><path class="boot-fill" d="${d}"/>`;
+  };
+  const standLeg = `<path class="${legClass}" d="M${sHip.x} ${hipY} L${sAnkle.x} 330"/>${boot({ ...sAnkle, lat: -4, fwd: 0 }, 334)}`;
+  const freeLeg = `<path class="${legClass}" d="M${fHip.x} ${hipY} L${fKnee.x} 258 L${fAnkle.x} 296"/>${boot({ ...fAnkle, lat: -3, fwd: 9 }, 298)}`;
+  const b1 = at(-4, -10), b2 = at(-4, 18);
+  const blade = `<path class="blade" d="M${b1.x} 347 L${b2.x} 347"/>`;
+  // Legs go under the clothes; the nearer leg is drawn last.
+  const legs = fKnee.depth < 0 ? freeLeg + standLeg : standLeg + freeLeg;
 
-  // Body.
-  const top = costume === 'dress'
-    ? `<path class="bodice" d="M${sx(110)} 116 L${sx(140)} 116 L${sx(144)} 170 L${sx(106)} 170 Z"/>
-       <path class="skirt" d="M${sx(106)} 168 L${sx(144)} 168 L${sx(170)} 206 C ${sx(150)} 214, ${sx(100)} 214, ${sx(80)} 206 Z"/>`
-    : `<path class="bodice" d="M${sx(108)} 116 L${sx(142)} 116 L${sx(146)} 200 L${sx(104)} 200 Z"/>
-       <path class="belt" d="M${sx(104)} 196 H${sx(146)}"/>`;
-  const arms = `<path class="arms" d="M${sx(104)} 132 C ${sx(80)} 100, ${sx(92)} 52, ${cx} 46 C ${sx(158)} 52, ${sx(170)} 100, ${sx(146)} 132"/>`;
+  // Body: real width across the shoulders and some depth front to back.
+  const half = (w, d) => w * Math.abs(cos) + d * Math.abs(sin);
+  const t1 = half(15, 9), t2 = half(17, 10);
+  const top = dress
+    ? `<path class="bodice" d="M${f(cx - t1)} 116 L${f(cx + t1)} 116 L${f(cx + t2)} 170 L${f(cx - t2)} 170 Z"/>`
+    : `<path class="bodice" d="M${f(cx - t1)} 116 L${f(cx + t1)} 116 L${f(cx + t2 + 2)} 200 L${f(cx - t2 - 2)} 200 Z"/><path class="belt" d="M${f(cx - t2 - 2)} 196 H${f(cx + t2 + 2)}"/>`;
+  const skirt = dress ? `<path class="skirt" d="M${cx - 19} 168 L${cx + 19} 168 L${cx + 45} 206 C ${cx + 25} 214, ${cx - 25} 214, ${cx - 45} 206 Z"/>` : '';
+  const sparkles = dress && toward > 0.3
+    ? `<g class="sparkles">${[[-6, 132], [5, 146], [-2, 160]].map(([d, y]) => `<circle cx="${f(cx + d * Math.abs(cos))}" cy="${y}" r="2"/>`).join('')}</g>` : '';
 
-  // Head: face features slide toward the facing side; hair bun sits at the back of the head.
-  const faceShow = toward > -0.15;
-  const eyes = faceShow
-    ? [-1, 1].map(k => `<circle class="eye" cx="${f(cx + 9 * side + k * 5.5 * Math.max(toward, 0.05))}" cy="94" r="1.9"/>`).join('')
-      + `<path class="mouth" d="M${f(cx + 10 * side - 3 * Math.max(toward, .2))} 103 q${f(3 * Math.max(toward, .2))} 3 ${f(6 * Math.max(toward, .2))} 0"/>`
-    : '';
-  const short = costume === 'trousers'; // short, neutral hair; the dress costume has a bun
-  const bun = short ? '' : `<circle class="bun" cx="${f(cx - 17 * side)}" cy="${f(84 - 4 * Math.max(-toward, 0))}" r="8"/>`;
-  let hairCap;
-  if (short) {
-    const nape = Math.abs(side) > 0.2
-      ? `<ellipse class="hair short-side" cx="${f(cx - 11 * side)}" cy="93" rx="${f(7 * Math.abs(side))}" ry="10"/>` : '';
-    hairCap = toward >= 0
-      ? `<path class="hair short" d="M107 97 C 104 70, 146 70, 143 97 C 140 88, 132 84, 125 85 C 118 84, 110 88, 107 97Z"/>${nape}`
-      : `<path class="hair short" d="M107 101 C 103 70, 147 70, 143 101 C 136 106, 114 106, 107 101Z"/>`;
-  } else {
-    hairCap = toward >= 0
-      ? `<path class="hair" d="M108 92 C 108 74, 142 74, 142 92 C 136 84, 116 84, 108 92Z"/>`
-      : `<circle class="hair" cx="${cx}" cy="94" r="17.5"/>`;
+  // Arms raised in a ring over the head, in the plane of the shoulders.
+  const k = Math.max(0.2, Math.abs(cos));
+  const ax = x => f(cx + (x - cx) * k);
+  const arms = `<path class="arms" d="M${ax(104)} 132 C ${ax(80)} 100, ${ax(92)} 52, ${cx} 46 C ${ax(158)} 52, ${ax(170)} 100, ${ax(146)} 132"/>`;
+
+  // Head: hair all round, the face on the front, a bun (dress) or longer hair at the back (trousers).
+  const faceVis = Math.max(0, Math.min(1, (toward + 0.45) / 1.0));
+  const faceC = at(0, 7);
+  let face = '';
+  if (faceVis > 0.05) {
+    const rx = f(12.5 * Math.pow(faceVis, 0.6)), fx = f(cx + 7 * sin);
+    const ex = 4.6 * Math.max(0.15, toward);
+    face = `<ellipse class="face" cx="${fx}" cy="99" rx="${rx}" ry="13"/>`
+      + (toward > -0.1 ? [-1, 1].map(s => `<circle class="eye" cx="${f(cx + 10 * sin + s * ex)}" cy="97" r="1.9"/>`).join('')
+        + `<path class="mouth" d="M${f(cx + 10 * sin - 3)} 105 q3 2.6 6 0"/>` : '');
   }
-  const headParts = toward >= 0
-    ? `${bun}<circle class="face" cx="${cx}" cy="96" r="17"/>${hairCap}${eyes}`
-    : `<circle class="face" cx="${cx}" cy="96" r="17"/>${hairCap}${eyes}${bun}`;
-
-  // Draw order: the free leg is in front when the skater faces us, behind when facing away.
-  const body = toward >= 0
-    ? `${standLeg}${top}${freeLeg}`
-    : `${freeLeg}${standLeg}${top}`;
+  const back = at(0, -14);
+  const bun = dress ? `<circle class="bun" cx="${back.x}" cy="80" r="8"/>` : '';
+  const nape = dress ? '' : `<path class="hair short" d="M${f(back.x - 7 - 8 * Math.abs(cos))} 96 Q ${back.x} 120 ${f(back.x + 7 + 8 * Math.abs(cos))} 96 Z"/>`;
+  const hair = `<circle class="hair${dress ? '' : ' short'}" cx="${cx}" cy="95" r="17.5"/>`;
+  const head = back.depth < 0
+    ? `${bun}${nape}${hair}${face}`   // back of the head turned away from us
+    : `${hair}${face}${nape}${bun}`;  // back of the head toward us
 
   return `
   <ellipse class="ice-shadow" cx="${cx}" cy="352" rx="80" ry="15"/>
   ${arrow}
-  <g class="figure">${blade}${body}${arms}${headParts}
-    ${costume === 'dress' && toward >= 0 ? '<g class="sparkles"><circle cx="118" cy="132" r="2"/><circle cx="130" cy="146" r="2"/><circle cx="122" cy="160" r="2"/></g>' : ''}
-  </g>`;
+  <g class="figure">${arms}${blade}${legs}${skirt}${top}${sparkles}${head}</g>`;
 }
