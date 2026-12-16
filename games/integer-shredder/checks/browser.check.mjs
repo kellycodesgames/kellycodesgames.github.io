@@ -62,6 +62,16 @@ async function start(page, level) {
 }
 const tap = (page, p) => page.dispatchEvent(`.cell[data-x="${p.x}"][data-y="${p.y}"]`, 'click');
 
+async function answerRace(page) {
+  const g = await game(page);
+  const pt = g.round.point;
+  if (await page.isVisible('#typed')) {
+    await page.fill('#type-x', String(pt.x));
+    await page.fill('#type-y', String(pt.y));
+    await page.click('#typed button');
+  } else await page.click(`.answer >> nth=${g.round.answer}`);
+}
+
 describe('Integer Shredder in a browser', () => {
   it('has a card on the arcade landing page', async () => {
     const page = await browser.newPage();
@@ -70,24 +80,23 @@ describe('Integer Shredder in a browser', () => {
     await page.close();
   });
 
-  it('Level 1: a wrong move explains where it lands, then the right move lands the trick', async () => {
+  it('Level 1: a wrong move says where it goes; the right move slides there and earns a trick up the wall', async () => {
     const page = await open();
     await start(page, 1);
     const { round } = await game(page);
     const wrong = (round.answer + 1) % 3;
     await page.keyboard.press(String(wrong + 1));
     await page.waitForSelector('.answer.wrong');
-    assert.match(await page.textContent('#feedback'), /lands on|past the lip/);
-    assert.equal(await page.isDisabled(`.answer >> nth=${wrong}`), true);
-    await page.waitForFunction(() => !window.__shred.busy); // the rider jumps back before the next pick counts
+    assert.match(await page.textContent('#feedback'), /takes you to|past the lip/);
+    await page.waitForFunction(() => !window.__shred.busy);
     await page.keyboard.press(String(round.answer + 1));
     await page.waitForSelector('.answer.right');
-    assert.match(await page.textContent('#feedback'), /Landed it!/);
+    assert.match(await page.textContent('#feedback'), /Straight air!/);
     assert.equal((await game(page)).results[0], 'done');
     await page.close();
   });
 
-  it('Level 1: plays all 10 tricks, with double-sign moves at the end, then offers Level 2', async () => {
+  it('Level 1: plays all 10 rounds, with double-sign moves at the end, then offers Level 2', async () => {
     const page = await open('?checks&seed=11');
     await start(page, 1);
     const labels = [];
@@ -101,67 +110,83 @@ describe('Integer Shredder in a browser', () => {
     assert.ok(labels.slice(0, 7).every(l => !l.includes('(')), labels.join(' '));
     await page.waitForSelector('#end-panel:not([hidden])');
     assert.match(await page.textContent('#end-text'), /10 of 10/);
-    assert.equal(await page.isVisible('#next-level'), true);
+    assert.match(await page.textContent('#next-level'), /Level 2/);
     await page.click('#next-level');
     assert.match(await page.textContent('#level-label'), /LEVEL 2/);
     await page.close();
   });
 
-  it('Level 2: names points and plots runs through all 10 rounds', async () => {
+  it('Level 2: names 10 points, with tricks only for spots in the air, then offers the race', async () => {
     const page = await open('?checks&seed=5');
     await start(page, 2);
     for (let i = 0; i < 10; i++) {
       const g = await game(page);
-      if (g.kind === 'name') {
-        await page.click(`.answer >> nth=${g.round.answer}`);
-        assert.match(await page.textContent('#feedback'), /Trick landed!/);
-      } else {
-        assert.equal(g.kind, 'run');
-        for (const p of g.round.points) await tap(page, p);
-        assert.equal(await page.locator('#grid-layer .marker').count(), g.round.points.length);
-        await page.click('#ride');
-        assert.match(await page.textContent('#feedback'), /Clean run!/);
-      }
+      const air = Math.abs(g.round.point.x) > 6;
+      await page.click(`.answer >> nth=${g.round.answer}`);
+      const text = await page.textContent('#feedback');
+      if (air) assert.doesNotMatch(text, /Spot on/); else assert.match(text, /Spot on!/);
       await page.click('#next');
     }
     await page.waitForSelector('#end-panel:not([hidden])');
     assert.match(await page.textContent('#end-text'), /10 of 10/);
-    assert.match(await page.textContent('#end-text'), /Frontside 900/);
-    assert.equal(await page.isVisible('#next-level'), false);
+    assert.match(await page.textContent('#next-level'), /race/);
     await page.close();
   });
 
-  it('Level 2: a wrong name marks that point on the pipe and names the slip', async () => {
+  it('Level 2: a wrong answer names the slip', async () => {
     const page = await open('?checks&seed=5');
     await start(page, 2);
     const { round } = await game(page);
-    const swapped = round.choices.findIndex(c => c.x === round.point.y && c.y === round.point.x);
-    await page.keyboard.press(String(swapped + 1));
-    assert.match(await page.textContent('#feedback'), /swapped/);
-    assert.equal(await page.locator('#grid-layer .wrong-spot').count(), 1);
-    await page.close();
-  });
-
-  it('Level 2: a point in the wrong place is refused with a tip; a trick on the wall is caught; arrow keys and Enter work', async () => {
-    const page = await open('?checks&seed=5');
-    await start(page, 2);
-    await page.click(`.answer >> nth=${(await game(page)).round.answer}`);
-    await page.click('#next');
-    const { round } = await game(page);
-    const [a, b, c] = round.points;
-    await tap(page, { x: -a.x || 1, y: a.y });
-    assert.match(await page.textContent('#feedback'), /sign of x|Not quite/);
-    assert.equal((await game(page)).gateIndex, 0);
+    const wrong = (round.answer + 1) % 4;
+    await page.keyboard.press(String(wrong + 1));
+    assert.match(await page.textContent('#feedback'), /swapped|sign|Not quite/);
     assert.equal((await game(page)).streak, 0);
-    await page.focus('#pipe-art');
-    const steps = (n, plus, minus) => Array(Math.abs(n)).fill(n > 0 ? plus : minus);
-    for (const key of [...steps(a.x, 'ArrowRight', 'ArrowLeft'), ...steps(a.y, 'ArrowUp', 'ArrowDown')]) await page.keyboard.press(key);
-    await page.keyboard.press('Enter');
-    assert.equal((await game(page)).gateIndex, 1);
-    await tap(page, b);
-    assert.equal(c.kind, 'trick');
-    await tap(page, { x: b.x, y: c.y });                 // the trick put on the wall, not in the air
-    assert.match(await page.textContent('#feedback'), /in the air, past the lip/);
+    await page.close();
+  });
+
+  it('Race: drops in at the top, rides only downhill, switches to typing halfway, and finishes at the bottom', async () => {
+    const page = await open('?checks&seed=8');
+    await start(page, 3);
+    const first = await game(page);
+    assert.equal(first.race.spots[0].kind, 'dropin');
+    assert.equal(first.race.spots[0].y, 20);
+    assert.match(await page.textContent('#play-title'), /drop in/i);
+    const modes = [];
+    for (let i = 0; i < 12; i++) {
+      modes.push(await page.isVisible('#typed') ? 'type' : 'choice');
+      await answerRace(page);
+    }
+    assert.deepEqual(modes, [...Array(6).fill('choice'), ...Array(6).fill('type')]);
+    await page.waitForSelector('#end-panel:not([hidden])');
+    assert.match(await page.textContent('#end-title'), /Finished in \d:\d\d\.\d/);
+    assert.match(await page.textContent('#end-text'), /12 of 12/);
+    assert.match(await page.textContent('#end-text'), /Shredding/);
+    const ys = first.race.spots.map(s => s.y);
+    assert.ok(ys.every((y, k) => k === 0 || y < ys[k - 1]));
+    await page.close();
+  });
+
+  it('Race: a wrong answer slows the rider and skips the trick; a typo is caught without counting as wrong', async () => {
+    const page = await open('?checks&seed=8');
+    await start(page, 3);
+    let g = await game(page);
+    while (g.race.spots[g.race.i].kind !== 'trick' || g.race.i < 6) { await answerRace(page); g = await game(page); }
+    const before = g.race.speed;
+    await page.fill('#type-x', 'abc');
+    await page.fill('#type-y', '3');
+    await page.click('#typed button');
+    assert.match(await page.textContent('#type-error'), /whole number/);
+    assert.equal((await game(page)).race.speed, before);
+    const pt = g.round.point;
+    await page.fill('#type-x', String(-pt.x));
+    await page.fill('#type-y', String(pt.y));
+    await page.click('#typed button');
+    g = await game(page);
+    assert.ok(g.race.speed < before || before === 1);
+    assert.equal(g.streak, 0);
+    assert.match(await page.textContent('#feedback'), /sign of x.*No trick/);
+    await answerRace(page);
+    assert.match(await page.textContent('#banner'), /No trick/);
     await page.close();
   });
 
@@ -184,9 +209,36 @@ describe('Integer Shredder in a browser', () => {
     await page.close();
   });
 
+  it('the rider cheers a right answer and groans at a wrong one; the sound button turns sound on and off', async () => {
+    const page = await open('?checks&seed=4');
+    await start(page, 1);
+    const { round } = await game(page);
+    await page.click(`.answer >> nth=${(round.answer + 1) % 3}`);
+    assert.match(await page.textContent('#bubble'), /Biffed!|Bailed!|Wipeout!|Oof!|Yard sale!/);
+    assert.match(await page.getAttribute('#bubble', 'class'), /bad/);
+    await page.waitForFunction(() => !window.__shred.busy);
+    await page.click(`.answer >> nth=${round.answer}`);
+    assert.match(await page.textContent('#bubble'), /Gnarly!|Stoked!|Rad!|Sick!|Shredded it!|Stomped it!/);
+    assert.doesNotMatch(await page.getAttribute('#bubble', 'class'), /bad/);
+    assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'true');
+    await page.click('#sound');
+    assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
+    assert.match(await page.textContent('#sound'), /off/);
+    await page.close();
+  });
+
+  it('shows a finish arch when the finish is in view', async () => {
+    const page = await open('?checks&seed=8');
+    await start(page, 3);
+    for (let i = 0; i < 11; i++) await answerRace(page);
+    assert.equal(await page.locator('.finish-arch').count(), 1);
+    assert.match(await page.textContent('.finish-arch'), /FINISH/);
+    await page.close();
+  });
+
   it('fits a phone screen without sideways scrolling', async () => {
     const page = await open('?checks&seed=4', { viewport: { width: 320, height: 640 } });
-    await start(page, 2);
+    await start(page, 3);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.close();
   });

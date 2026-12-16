@@ -17,6 +17,7 @@
           <div class="pipe">
             <svg id="pipe-art" viewBox="0 0 740 600" role="group" aria-label="Snowboard halfpipe"></svg>
             <div id="banner" class="banner" hidden></div>
+            <div id="bubble" class="bubble" role="status" aria-live="polite" hidden></div>
           </div>
         </div>
 
@@ -27,9 +28,10 @@
             <fieldset class="choices">
               <legend>Level</legend>
               <label><input type="radio" name="level" value="1" checked /><span><strong>1 · The number line</strong><br /><small>Zero is the middle of the pipe. Pick the move that lands each trick.</small></span></label>
-              <label><input type="radio" name="level" value="2" /><span><strong>2 · Map the pipe</strong><br /><small>A coordinate grid on the snow and in the air. Name points and plot your run.</small></span></label>
+              <label><input type="radio" name="level" value="2" /><span><strong>2 · Map the pipe</strong><br /><small>A coordinate grid on the snow and in the air. Name the point, no clock.</small></span></label>
+              <label><input type="radio" name="level" value="3" /><span><strong>3 · Race</strong><br /><small>Drop in and race to the finish. Name each spot to ride there: fast, right answers mean more speed and bigger tricks.</small></span></label>
             </fieldset>
-            <p class="note">Practice mode: no clock. Each level has 10 rounds that start easy and build up. Right answers in a row earn bigger tricks.</p>
+            <p class="note">Levels 1 and 2 have 10 rounds each that start easy and build up. Right answers in a row earn bigger tricks.</p>
             <button id="start" class="primary" type="button">Drop in →</button>
           </div>
 
@@ -38,16 +40,28 @@
             <h2 id="play-title"></h2>
             <p id="prompt" class="prompt"></p>
             <div id="answers" class="answers"></div>
-            <ul id="gate-list" class="gate-list" hidden></ul>
+            <form id="typed" class="typed" hidden novalidate>
+              <span aria-hidden="true">(</span>
+              <label class="sr-only" for="type-x">x</label><input id="type-x" inputmode="text" autocomplete="off" placeholder="x" />
+              <span aria-hidden="true">,</span>
+              <label class="sr-only" for="type-y">y</label><input id="type-y" inputmode="text" autocomplete="off" placeholder="y" />
+              <span aria-hidden="true">)</span>
+              <button class="primary" type="submit">Go</button>
+              <p id="type-error" class="type-error" role="alert"></p>
+            </form>
             <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></div>
             <div class="actions">
               <button id="next" class="primary" type="button" hidden>Next →</button>
-              <button id="ride" class="primary" type="button" hidden>Ride the run →</button>
+            </div>
+            <div id="hud" class="hud" hidden>
+              <div><small>Time</small><strong id="clock">0:00.0</strong></div>
+              <div><small>Speed</small><strong id="speed">—</strong></div>
+              <div><small>Spots</small><strong id="spots">0 / 12</strong></div>
             </div>
             <p id="streak" class="streak" aria-live="polite"></p>
-            <div class="meter"><span class="eyebrow">ROUNDS</span><div id="dots" class="dots" aria-hidden="true"></div></div>
+            <div id="rounds" class="meter"><span class="eyebrow">ROUNDS</span><div id="dots" class="dots" aria-hidden="true"></div></div>
             <p id="keys-hint" class="hint"></p>
-            <button id="quit" class="text-button" type="button">Change level</button>
+            <div class="card-links"><button id="quit" class="text-button" type="button">Change level</button><button id="sound" class="text-button" type="button" aria-pressed="true">Sound: on</button></div>
           </div>
 
           <div id="end-panel" class="panel" hidden>
@@ -55,7 +69,7 @@
             <h2 id="end-title"></h2>
             <p id="end-text"></p>
             <div class="actions">
-              <button id="next-level" class="primary" type="button" hidden>Level 2 →</button>
+              <button id="next-level" class="primary" type="button" hidden>Next level →</button>
               <button id="again" type="button">Play again ↻</button>
               <button id="change" type="button">Change level</button>
             </div>

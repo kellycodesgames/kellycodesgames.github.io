@@ -80,7 +80,7 @@ npm test --workspace @kelly-games/snowday-math
 6. Run `npm install` at the root to update the workspace lockfile, then tests and build. The registry feeds both the landing cards and production HTML entries automatically. A test checks that every game workspace is listed.
 7. Check the new page through the shared dev server and production preview, not a game-specific server.
 
-Snowfall and Abominable! are playable game prototypes. Factor Sprint is currently a visual preview. Prime Slalom is a playable prototype whose checks run with Node's built-in test runner rather than Vitest. Integer Shredder is a playable practice-only prototype (two levels); its checks also use Node's test runner. Choreo is a playable prototype with Spins, Twizzles and Jumps (Pairs is planned); its checks also use Node's test runner. Factor Finder, Common Ground, and Number Words remain ideas shown inside Snowfall, not separate game pages.
+Snowfall and Abominable! are playable game prototypes. Factor Sprint is currently a visual preview. Prime Slalom is a playable prototype whose checks run with Node's built-in test runner rather than Vitest. Integer Shredder is a playable prototype (two practice levels and a race); its checks also use Node's test runner. Choreo is a playable prototype with Spins, Twizzles and Jumps (Pairs is planned); its checks also use Node's test runner. Factor Finder, Common Ground, and Number Words remain ideas shown inside Snowfall, not separate game pages.
 
 ## Browser verification
 

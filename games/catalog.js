@@ -42,10 +42,10 @@ export const games = [
   {
     id: 'integer-shredder',
     title: 'Integer Shredder',
-    description: 'Ride a halfpipe numbered from −10 to +10, then plot runs on a grid that reaches into the air. Streaks earn bigger tricks.',
+    description: 'Ride a halfpipe numbered from −10 to +10, then race down a coordinate grid that reaches into the air. Streaks earn bigger tricks.',
     href: '/games/integer-shredder/',
     cover: new URL('./integer-shredder/assets/integer-shredder-cover.svg', import.meta.url).href,
-    skills: ['Adding and subtracting integers', 'Coordinate plane', 'Practice mode'],
+    skills: ['Adding and subtracting integers', 'Coordinate plane', 'Practice + race modes'],
     status: 'Prototype · work in progress',
   },
   {

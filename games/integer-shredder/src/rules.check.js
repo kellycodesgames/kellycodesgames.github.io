@@ -4,8 +4,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PIPE_MAX, ROUNDS, formatInt, formatMove, moveValue, landing, isOverLip, moveStage, makeMoveRound, explainMove,
-  GRID_X, GRID_Y, LIP_X, zone, gridStage, formatPoint, makeNameRound, makeRunRound, plotMistake, runMistake,
-  trickFor,
+  GRID_X, GRID_Y, LIP_X, zone, gridStage, formatPoint, makeNameRound, makeChoices, plotMistake, pointTip,
+  trickFor, cheerFor, CHEERS, RACE_SPOTS, makeRace, answerMode, readInt, SPEEDS, nextSpeed, rideSeconds,
 } from './rules.js';
 import { seeded } from './check-helpers.js';
 
@@ -99,17 +99,17 @@ describe('number-line tricks', () => {
 });
 
 describe('the pipe as a coordinate grid', () => {
-  it('runs −12 to 12 across (past the lips is air) and −8 to 8 along the pipe', () => {
-    assert.equal(GRID_X, 12);
-    assert.equal(GRID_Y, 8);
-    assert.equal(LIP_X, 8);
+  it('runs −10 to 10 across (lips at ±6, air past them) and −20 to 20 along the pipe', () => {
+    assert.equal(GRID_X, 10);
+    assert.equal(LIP_X, 6);
+    assert.equal(GRID_Y, 20);
   });
   it('sorts points into floor, wall and air by how far across they are', () => {
-    assert.deepEqual([0, 3, -3].map(x => zone({ x, y: 0 })), ['floor', 'floor', 'floor']);
-    assert.deepEqual([4, -6, 8].map(x => zone({ x, y: 2 })), ['wall', 'wall', 'wall']);
-    assert.deepEqual([9, -12].map(x => zone({ x, y: -5 })), ['air', 'air']);
+    assert.deepEqual([0, 2, -2].map(x => zone({ x, y: 0 })), ['floor', 'floor', 'floor']);
+    assert.deepEqual([3, -5, 6].map(x => zone({ x, y: 2 })), ['wall', 'wall', 'wall']);
+    assert.deepEqual([7, -10].map(x => zone({ x, y: -5 })), ['air', 'air']);
   });
-  it('starts with positive numbers, then ±5, then the full grid', () => {
+  it('starts with positive numbers, then wider, then the full grid', () => {
     assert.deepEqual([0, 1, 2].map(gridStage), [0, 0, 0]);
     assert.deepEqual([3, 4, 5, 6].map(gridStage), [1, 1, 1, 1]);
     assert.deepEqual([7, 8, 9].map(gridStage), [2, 2, 2]);
@@ -117,7 +117,7 @@ describe('the pipe as a coordinate grid', () => {
 });
 
 const inStage = (p, stage) => stage === 0 ? p.x >= 1 && p.x <= 5 && p.y >= 1 && p.y <= 5
-  : stage === 1 ? Math.abs(p.x) <= 5 && Math.abs(p.y) <= 5
+  : stage === 1 ? Math.abs(p.x) <= LIP_X && Math.abs(p.y) <= 10
   : Math.abs(p.x) <= GRID_X && Math.abs(p.y) <= GRID_Y;
 const onGrid = p => Number.isInteger(p.x) && Number.isInteger(p.y) && Math.abs(p.x) <= GRID_X && Math.abs(p.y) <= GRID_Y;
 
@@ -139,16 +139,12 @@ describe('name the point', () => {
   it('keeps every choice on the grid', () => {
     for (const { round } of rounds) assert.ok(round.choices.every(onGrid), JSON.stringify(round));
   });
-  it('offers the swapped point as a wrong choice whenever it fits on the grid', () => {
+  it('offers the swapped point whenever it fits on the grid', () => {
     for (const { round } of rounds) {
       const { x, y } = round.point;
-      if (Math.abs(x) > GRID_Y) continue;
-      assert.ok(round.choices.some(c => c.x === y && c.y === x));
+      if (Math.abs(y) > GRID_X) continue;
+      assert.ok(round.choices.some(c => c.x === y && c.y === x), JSON.stringify(round));
     }
-  });
-  it('asks about points in the air at the last stage', () => {
-    assert.ok(rounds.some(r => r.stage === 2 && zone(r.round.point) === 'air'));
-    assert.ok(rounds.every(r => r.stage === 2 || zone(r.round.point) !== 'air'));
   });
   it('offers sign slips once negatives are in play', () => {
     for (const { stage, round } of rounds) {
@@ -157,57 +153,107 @@ describe('name the point', () => {
       assert.ok(round.choices.some(c => (c.x === -x && c.y === y) || (c.x === x && c.y === -y) || (c.x === -x && c.y === -y)));
     }
   });
-  it('reaches every quadrant at the later stages', () => {
+  it('reaches every quadrant later on, and asks about the air only at the last stage', () => {
     const quads = new Set(rounds.filter(r => r.stage > 0).map(r => `${Math.sign(r.round.point.x)}${Math.sign(r.round.point.y)}`));
     assert.equal(quads.size, 4);
+    assert.ok(rounds.some(r => r.stage === 2 && zone(r.round.point) === 'air'));
+    assert.ok(rounds.every(r => r.stage === 2 || zone(r.round.point) !== 'air'));
   });
 });
 
-describe('plot your run', () => {
-  const rounds = many((rng, i) => ({ stage: i % 3, round: makeRunRound(rng, i % 3) }));
-  const kinds = r => r.points.map(p => p.kind).join(' ');
-  it('builds carve → take off → trick → land, and two tricks at the last stage', () => {
-    for (const { stage, round } of rounds) {
-      assert.equal(kinds(round), stage < 2 ? 'carve takeoff trick land' : 'takeoff trick land carve takeoff trick land');
+describe('choices for any point', () => {
+  it('works for points on an axis or the drop-in at the top of the pipe', () => {
+    const rng = seeded(3);
+    for (const point of [{ x: -6, y: 20 }, { x: 0, y: -20 }, { x: 4, y: 0 }, { x: 9, y: 9 }, { x: -3, y: 3 }]) {
+      const { choices, answer } = makeChoices(rng, point);
+      assert.equal(choices.length, 4, JSON.stringify(point));
+      assert.equal(new Set(choices.map(formatPoint)).size, 4);
+      assert.deepEqual(choices[answer], point);
+      assert.ok(choices.every(onGrid), JSON.stringify(choices));
     }
   });
-  it('keeps moving downhill: every point is lower down the pipe than the one before', () => {
-    for (const { round } of rounds) {
-      for (let i = 1; i < round.points.length; i++) assert.ok(round.points[i].y < round.points[i - 1].y, JSON.stringify(round));
-      assert.ok(round.points.every(onGrid));
+});
+
+describe('the race', () => {
+  const races = many(rng => makeRace(rng), 200);
+  it(`has ${12} spots: drop in at the top, then down the pipe to the finish at the bottom`, () => {
+    assert.equal(RACE_SPOTS, 12);
+    for (const { spots } of races) {
+      assert.equal(spots.length, RACE_SPOTS);
+      assert.equal(spots[0].kind, 'dropin');
+      assert.equal(spots[0].y, GRID_Y);
+      assert.equal(Math.abs(spots[0].x), LIP_X);
+      assert.equal(spots.at(-1).kind, 'finish');
+      assert.equal(spots.at(-1).y, -GRID_Y);
+      assert.ok(spots.every(onGrid));
     }
   });
-  it('carves on the floor, takes off and lands up on a wall, and does tricks in the air', () => {
-    for (const { round } of rounds) {
-      for (const p of round.points) {
-        const want = { carve: 'floor', takeoff: 'wall', land: 'wall', trick: 'air' }[p.kind];
-        assert.equal(zone(p), want, JSON.stringify(p));
-        if (p.kind === 'takeoff' || p.kind === 'land') assert.ok(Math.abs(p.x) >= 5, JSON.stringify(p));
+  it('only ever goes downhill: y goes down at every spot', () => {
+    for (const { spots } of races) for (let i = 1; i < spots.length; i++) assert.ok(spots[i].y < spots[i - 1].y, JSON.stringify(spots));
+  });
+  it('carves on the snow and does tricks only in the air', () => {
+    for (const { spots } of races) {
+      for (const s of spots.slice(1, -1)) {
+        if (s.kind === 'trick') assert.equal(zone(s), 'air', JSON.stringify(s));
+        else { assert.equal(s.kind, 'carve'); assert.notEqual(zone(s), 'air', JSON.stringify(s)); }
       }
+      assert.ok(spots.filter(s => s.kind === 'trick').length >= 3);
     }
   });
-  it('takes off, flies and lands on the same side of the pipe', () => {
-    for (const { round } of rounds) {
-      const pts = round.points;
-      for (let i = 0; i < pts.length; i++) {
-        if (pts[i].kind !== 'trick') continue;
-        assert.equal(Math.sign(pts[i - 1].x), Math.sign(pts[i].x));
-        assert.equal(Math.sign(pts[i + 1].x), Math.sign(pts[i].x));
-      }
+  it('rides wall to wall: the first trick is off the far wall, and tricks switch sides', () => {
+    for (const { spots } of races) {
+      const tricks = spots.filter(s => s.kind === 'trick');
+      assert.equal(Math.sign(tricks[0].x), -Math.sign(spots[0].x), JSON.stringify(spots));
+      for (let i = 1; i < tricks.length; i++) assert.equal(Math.sign(tricks[i].x), -Math.sign(tricks[i - 1].x));
     }
   });
-  it('stays on the positive side at first, uses both sides later, and crosses over for the second trick', () => {
-    for (const { stage, round } of rounds) {
-      if (stage === 0) assert.ok(round.points.every(p => p.x > 0 && p.y > 0), JSON.stringify(round));
-      if (stage === 2) {
-        const tricks = round.points.filter(p => p.kind === 'trick');
-        assert.notEqual(Math.sign(tricks[0].x), Math.sign(tricks[1].x));
-      }
-    }
-    assert.equal(new Set(rounds.filter(r => r.stage === 1).map(r => Math.sign(r.round.points[2].x))).size, 2);
-    assert.ok(rounds.some(r => r.stage === 1 && r.round.points.some(p => p.y < 0)));
+  it('drops in from either side over many races', () => {
+    assert.equal(new Set(races.map(r => Math.sign(r.spots[0].x))).size, 2);
   });
-  it('names the slip when a point goes in the wrong place', () => {
+  it('uses choices for the first half and typing for the second half', () => {
+    assert.deepEqual(Array.from({ length: RACE_SPOTS }, (_, i) => answerMode(i)),
+      [...Array(6).fill('choice'), ...Array(6).fill('type')]);
+  });
+});
+
+describe('typed answers', () => {
+  it('reads whole numbers typed with a plus, a minus or a real minus sign', () => {
+    assert.equal(readInt('7'), 7);
+    assert.equal(readInt(' -3 '), -3);
+    assert.equal(readInt('−12'), -12);
+    assert.equal(readInt('+4'), 4);
+    assert.equal(readInt('0'), 0);
+  });
+  it('refuses anything that is not a whole number', () => {
+    for (const bad of ['', ' ', '-', '3.5', 'x', '1 2', '--2']) assert.equal(readInt(bad), null, bad);
+  });
+});
+
+describe('speed', () => {
+  it('has five speeds from cruising to shredding', () => {
+    assert.equal(SPEEDS.length, 5);
+    assert.equal(SPEEDS[0], 'Cruising');
+    assert.equal(SPEEDS[4], 'Shredding');
+  });
+  it('speeds up for quick right answers, holds for steady ones, slows for slow or wrong ones', () => {
+    assert.equal(nextSpeed(2, 3, true), 3);
+    assert.equal(nextSpeed(2, 8, true), 2);
+    assert.equal(nextSpeed(2, 15, true), 1);
+    assert.equal(nextSpeed(4, 2, false), 2);
+  });
+  it('stays between the slowest and fastest speeds', () => {
+    assert.equal(nextSpeed(5, 1, true), 5);
+    assert.equal(nextSpeed(1, 30, true), 1);
+    assert.equal(nextSpeed(1, 1, false), 1);
+  });
+  it('rides between spots faster at higher speeds', () => {
+    for (let s = 2; s <= 5; s++) assert.ok(rideSeconds(s) < rideSeconds(s - 1));
+    assert.ok(rideSeconds(5) > 0.5);
+  });
+});
+
+describe('tips for a wrong point', () => {
+  it('names the slip', () => {
     const t = { x: 4, y: -2 };
     assert.equal(plotMistake(t, { x: 4, y: -2 }), null);
     assert.equal(plotMistake(t, { x: -2, y: 4 }), 'swap');
@@ -216,12 +262,10 @@ describe('plot your run', () => {
     assert.equal(plotMistake(t, { x: -4, y: 2 }), 'both-signs');
     assert.equal(plotMistake(t, { x: 3, y: 5 }), 'other');
   });
-  it('says so when a trick is put on the wall, or a carve or landing in the air', () => {
-    assert.equal(runMistake({ x: 10, y: 3, kind: 'trick' }, { x: 7, y: 3 }), 'not-air');
-    assert.equal(runMistake({ x: 6, y: 1, kind: 'land' }, { x: 11, y: 1 }), 'in-air');
-    assert.equal(runMistake({ x: 10, y: 3, kind: 'trick' }, { x: -10, y: 3 }), 'x-sign');
-    assert.equal(runMistake({ x: 10, y: 3, kind: 'trick' }, { x: 10, y: 3 }), null);
-    assert.equal(runMistake({ x: 10, y: 3, kind: 'trick' }, { x: 11, y: 3 }), 'other');
+  it('explains in words, with up the screen as plus y', () => {
+    assert.match(pointTip({ x: 4, y: 2 }, { x: 4, y: -2 }), /y/);
+    assert.match(pointTip({ x: 4, y: 2 }, { x: 4, y: -2 }), /up/i);
+    assert.match(pointTip({ x: 4, y: 2 }, { x: 2, y: 4 }), /swapped/);
   });
 });
 
@@ -241,5 +285,32 @@ describe('tricks as rewards', () => {
   it('gives every trick a name, and a streak of 0 gets no trick', () => {
     for (let n = 1; n <= 10; n++) assert.ok(trickFor(n).name.length > 3);
     assert.equal(trickFor(0), null);
+  });
+});
+
+describe('cheers', () => {
+  it('cheers a right answer and groans at a wrong one', () => {
+    const rng = seeded(5);
+    for (let i = 0; i < 50; i++) {
+      assert.ok(CHEERS.right.includes(cheerFor(rng, true)));
+      assert.ok(CHEERS.wrong.includes(cheerFor(rng, false)));
+    }
+    assert.ok(CHEERS.right.includes('Gnarly!') && CHEERS.right.includes('Stoked!'));
+    assert.ok(CHEERS.wrong.includes('Biffed!'));
+  });
+  it('never says the same thing twice in a row', () => {
+    const rng = seeded(9);
+    let last = null;
+    for (let i = 0; i < 200; i++) {
+      const right = i % 3 !== 0, said = cheerFor(rng, right, last);
+      assert.notEqual(said, last);
+      last = said;
+    }
+  });
+  it('uses every phrase over time', () => {
+    const rng = seeded(2), heard = new Set();
+    let last = null;
+    for (let i = 0; i < 300; i++) heard.add(last = cheerFor(rng, i % 2 === 0, last));
+    assert.equal(heard.size, CHEERS.right.length + CHEERS.wrong.length);
   });
 });

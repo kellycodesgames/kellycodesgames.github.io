@@ -1,13 +1,14 @@
 // Integer Shredder math rules. No page code here, so the checks can run in Node.
 // Level 1: the pipe seen end-on is a number line from −10 (left lip) to +10 (right lip).
-// Level 2: the pipe seen from behind is a coordinate grid: x across the pipe and up the walls, y along it
-// (plus = uphill). Past each lip the grid carries on into the air, where tricks happen.
+// Level 2 and the race: the pipe seen from the bottom, looking uphill, is a coordinate grid. x goes across
+// the pipe and up the walls; y goes along it, plus up the screen (uphill). Riders drop in at the top (y = 20)
+// and ride down to the finish (y = −20). Past each lip the grid carries on into the air, where tricks happen.
 
 export const PIPE_MAX = 10;
-export const LIP_X = 8;      // |x| 4–8 is wall, up to the lip
-export const GRID_X = 12;    // |x| 9–12 is air
-export const GRID_Y = 8;
-export const zone = p => (Math.abs(p.x) <= 3 ? 'floor' : Math.abs(p.x) <= LIP_X ? 'wall' : 'air');
+export const LIP_X = 6;      // |x| 3–6 is wall, up to the lip
+export const GRID_X = 10;    // |x| 7–10 is air
+export const GRID_Y = 20;
+export const zone = p => (Math.abs(p.x) <= 2 ? 'floor' : Math.abs(p.x) <= LIP_X ? 'wall' : 'air');
 export const ROUNDS = 10;
 
 const MINUS = '−';
@@ -77,58 +78,82 @@ export function makeMoveRound(rng, stage) {
 
 const key = p => `${p.x},${p.y}`;
 const side = rng => pick(rng, [-1, 1]);
+const fits = p => Math.abs(p.x) <= GRID_X && Math.abs(p.y) <= GRID_Y;
 
-function gridPoint(rng, stage) {
-  if (stage === 0) return { x: int(rng, 1, 5), y: int(rng, 1, 5) };
-  if (stage === 2 && rng() < 0.35) return { x: side(rng) * int(rng, LIP_X + 1, GRID_X), y: side(rng) * int(rng, 1, GRID_Y) }; // in the air
-  const lim = stage === 1 ? 5 : LIP_X;
-  return { x: side(rng) * int(rng, 1, lim), y: side(rng) * int(rng, 1, lim) };
-}
-
-export function makeNameRound(rng, stage) {
-  let point;
-  do point = gridPoint(rng, stage); while (Math.abs(point.x) === Math.abs(point.y));
+// Four answer choices for any point: the point, the swapped point (when it fits), sign slips, and near misses.
+export function makeChoices(rng, point) {
   const { x, y } = point;
   const choices = [point];
   const seen = new Set([key(point)]);
   const offer = list => {
     for (const p of shuffle(rng, list)) {
       if (choices.length === 4) return;
-      if (Math.abs(p.x) > GRID_X || Math.abs(p.y) > GRID_Y) continue;
-      if (!seen.has(key(p))) { seen.add(key(p)); choices.push(p); }
+      if (fits(p) && !seen.has(key(p))) { seen.add(key(p)); choices.push(p); }
     }
   };
   const signSlips = [{ x: -x, y }, { x, y: -y }, { x: -x, y: -y }];
-  offer([{ x: y, y: x }]);                         // swapped, when it fits on the grid
-  if (stage > 0) {
-    offer([pick(rng, signSlips)]);                 // one sign slip
-    offer([{ x: -y, y: -x }, { x: -y, y: x }, { x: y, y: -x }, ...signSlips]); // one more slip
-  } else {
-    offer([{ x: x + 1, y }, { x, y: y + 1 }, { x: x - 1, y }, { x, y: y - 1 }].filter(p => p.x > 0 && p.y > 0));
-  }
+  offer([{ x: y, y: x }]);
+  offer([pick(rng, signSlips)]);                   // always one sign slip
+  offer([...signSlips, { x: -y, y: -x }, { x: y, y: -x }, { x: -y, y: x }]);
+  offer([{ x: x + 1, y }, { x, y: y + 1 }, { x: x - 1, y }, { x, y: y - 1 }, { x: x + 2, y }, { x, y: y - 2 }]);
   const order = shuffle(rng, choices);
-  return { point, choices: order, answer: order.indexOf(point) };
+  return { choices: order, answer: order.indexOf(point) };
 }
 
-// A run down the pipe: carve on the floor, take off from a wall, trick in the air, land on the same wall.
-const RUN_KINDS = ['carve', 'takeoff', 'trick', 'land'];
-const RUN_KINDS_LONG = ['takeoff', 'trick', 'land', 'carve', 'takeoff', 'trick', 'land'];
-export function makeRunRound(rng, stage) {
-  const kinds = stage < 2 ? RUN_KINDS : RUN_KINDS_LONG;
-  const yPool = stage === 0 ? Array.from({ length: GRID_Y }, (_, i) => i + 1) : Array.from({ length: 2 * GRID_Y + 1 }, (_, i) => i - GRID_Y);
-  const ys = shuffle(rng, yPool).slice(0, kinds.length).sort((a, b) => b - a);
-  let s = stage === 0 ? 1 : side(rng);
-  const points = kinds.map((kind, i) => {
-    if (kind === 'carve' && i > 0) s = -s;          // the carve between two tricks crosses to the other wall
-    const x = kind === 'carve' ? (stage === 0 ? int(rng, 1, 3) : int(rng, -3, 3))
-      : kind === 'trick' ? s * int(rng, LIP_X + 1, GRID_X)
-      : s * int(rng, 5, LIP_X);
-    return { x, y: ys[i], kind };
-  });
-  return { points };
+function gridPoint(rng, stage) {
+  if (stage === 0) return { x: int(rng, 1, 5), y: int(rng, 1, 5) };
+  if (stage === 1) return { x: side(rng) * int(rng, 1, LIP_X), y: side(rng) * int(rng, 1, 10) };
+  if (rng() < 0.35) return { x: side(rng) * int(rng, LIP_X + 1, GRID_X), y: side(rng) * int(rng, 1, GRID_Y) }; // in the air
+  return { x: side(rng) * int(rng, 1, LIP_X), y: side(rng) * int(rng, 1, GRID_Y) };
 }
 
-export const RUN_NAMES = { carve: 'Carve', takeoff: 'Take off', trick: 'Trick', land: 'Land' };
+export function makeNameRound(rng, stage) {
+  let point;
+  do point = gridPoint(rng, stage); while (Math.abs(point.x) === Math.abs(point.y));
+  if (stage === 0) {
+    // small positive numbers: the swap plus near misses, no negatives yet
+    const { x, y } = point;
+    const near = shuffle(rng, [{ x: x + 1, y }, { x, y: y + 1 }, { x: x - 1, y }, { x, y: y - 1 }].filter(p => p.x > 0 && p.y > 0));
+    const list = [point, { x: y, y: x }, ...near.filter(p => key(p) !== `${y},${x}`)].slice(0, 4);
+    const order = shuffle(rng, list);
+    return { point, choices: order, answer: order.indexOf(point) };
+  }
+  return { point, ...makeChoices(rng, point) };
+}
+
+// The race: drop in from the deck at the top of one wall, then ride wall to wall down to the finish.
+// Between tricks there is a carve on the floor; tricks alternate walls, starting with the far wall.
+export const RACE_SPOTS = 12;
+export function makeRace(rng) {
+  const s0 = side(rng);
+  const spots = [{ x: s0 * LIP_X, y: GRID_Y, kind: 'dropin' }];
+  // y drops 2–5 each spot and must reach −20 at the finish
+  const n = RACE_SPOTS - 1, drops = Array.from({ length: n }, () => 2);
+  let left = 2 * GRID_Y - 2 * n;
+  while (left > 0) { const k = int(rng, 0, n - 1); if (drops[k] < 5) { drops[k]++; left--; } }
+  let y = GRID_Y, wall = -s0;
+  for (let i = 1; i <= n; i++) {
+    y -= drops[i - 1];
+    if (i === n) { spots.push({ x: int(rng, -2, 2), y: -GRID_Y, kind: 'finish' }); break; }
+    if (i % 2 === 0) { spots.push({ x: wall * int(rng, LIP_X + 1, GRID_X), y, kind: 'trick' }); wall = -wall; }
+    else spots.push({ x: int(rng, -2, 2), y, kind: 'carve' });
+  }
+  return { spots };
+}
+export const answerMode = i => (i < RACE_SPOTS / 2 ? 'choice' : 'type');
+
+export function readInt(text) {
+  const t = String(text).trim().replace(/−/g, '-');
+  return /^[+-]?\d+$/.test(t) ? Number(t) : null;
+}
+
+// Speed: quick right answers speed you up, steady ones hold, slow or wrong ones slow you down.
+export const SPEEDS = ['Cruising', 'Quick', 'Fast', 'Flying', 'Shredding'];
+export function nextSpeed(speed, seconds, right) {
+  const change = !right ? -2 : seconds <= 4 ? 1 : seconds <= 10 ? 0 : -1;
+  return Math.max(1, Math.min(SPEEDS.length, speed + change));
+}
+export const rideSeconds = speed => 2.4 - 0.35 * (speed - 1);
 
 // Which slip put a gate at `got` instead of `want`? null when it is right.
 export function plotMistake(want, got) {
@@ -140,14 +165,7 @@ export function plotMistake(want, got) {
   return 'other';
 }
 
-// Like plotMistake, but also catches a trick put on the snow, or a snow point put in the air.
-export function runMistake(want, got) {
-  const m = plotMistake(want, got);
-  if (m !== 'other') return m;
-  if (want.kind === 'trick' && zone(got) !== 'air') return 'not-air';
-  if (want.kind && want.kind !== 'trick' && zone(got) === 'air') return 'in-air';
-  return m;
-}
+export const pointTip = (want, got) => MISTAKE_TIPS[plotMistake(want, got) || 'other'];
 
 // Tricks are rewards: the longer the streak of first-try answers, the bigger the trick.
 const TRICKS = [
@@ -162,11 +180,19 @@ const TRICKS = [
 export const trickFor = streak => (streak < 1 ? null : TRICKS[Math.min(streak, TRICKS.length) - 1]);
 
 export const MISTAKE_TIPS = {
-  'not-air': 'Tricks happen in the air, past the lip: x is bigger than 8 or smaller than −8.',
-  'in-air': "That's in the air, past the lip. This point is on the snow.",
-  swap: 'x and y are swapped. Go across first (x), then along the pipe (y).',
-  'x-sign': 'Check the sign of x. Minus is the left wall, plus is the right wall.',
-  'y-sign': 'Check the sign of y. Plus is uphill (toward you), minus is downhill.',
-  'both-signs': 'Both signs are flipped. Left is minus x, downhill is minus y.',
-  other: 'Not quite. Count across for x, then along the pipe for y.',
+  swap: 'x and y are swapped. Go across first (x), then up or down (y).',
+  'x-sign': 'Check the sign of x. Minus is to the left, plus is to the right.',
+  'y-sign': 'Check the sign of y. Plus is up the screen (uphill), minus is down.',
+  'both-signs': 'Both signs are flipped. Left is minus x, down is minus y.',
+  other: 'Not quite. Count across for x, then up or down for y.',
 };
+
+// What the rider shouts after an answer. Never the same phrase twice in a row.
+export const CHEERS = {
+  right: ['Gnarly!', 'Stoked!', 'Rad!', 'Sick!', 'Shredded it!', 'Stomped it!'],
+  wrong: ['Biffed!', 'Bailed!', 'Wipeout!', 'Oof!', 'Yard sale!'],
+};
+export function cheerFor(rng, right, last = null) {
+  const list = CHEERS[right ? 'right' : 'wrong'].filter(p => p !== last);
+  return list[Math.floor(rng() * list.length)];
+}
