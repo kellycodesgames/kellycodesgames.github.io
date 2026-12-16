@@ -49,6 +49,17 @@ describe('close-up drawing', () => {
       }
     }
   });
+  it('jump poses: arms out when ready and landing, pulled in when in the air; no blade on the ice mid-air', () => {
+    for (const c of COSTUMES) {
+      for (const pose of ['ready', 'crouch', 'air', 'land']) {
+        const svg = drawCloseupAt(c, 180, { pose });
+        assert.match(svg, new RegExp(`data-pose="${pose}"`), `${c} ${pose}`);
+        assert.equal((svg.match(/class="arms limb"/g) || []).length, 2, `${c} ${pose}: two arms`);
+        assert.equal(/class="blade"/.test(svg), pose !== 'air', `${c} ${pose}: blade on ice`);
+      }
+      assert.match(drawCloseupAt(c, 180), /data-pose="spin"/, 'spin is the default');
+    }
+  });
   it('dress has a bun; trousers have short hair that is longer at the back', () => {
     assert.match(drawCloseupAt('dress', 0), /class="bun"/);
     assert.doesNotMatch(drawCloseupAt('trousers', 0), /class="bun"/);

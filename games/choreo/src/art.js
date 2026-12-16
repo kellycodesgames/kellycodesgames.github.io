@@ -60,7 +60,11 @@ export function drawRink(r, known) {
 // `facing` is in compass degrees: 0 = N (back to us), 90 = E (facing right), 180 = S (facing us).
 // Body parts are placed in 3D around the skater, then flattened onto the screen,
 // so any angle works and the skater keeps some thickness when seen from the side.
-export function drawCloseupAt(costume, facing, { lift = 0 } = {}) {
+// Poses: 'spin' (arms over the head, free leg crossed in front), 'ready' (gliding, arms out),
+// 'crouch' (knees bent, just before take-off), 'air' (arms pulled in, ankles crossed) and
+// 'land' (one bent knee, free leg stretched behind, arms out).
+export const POSES = ['spin', 'ready', 'crouch', 'air', 'land'];
+export function drawCloseupAt(costume, facing, { lift = 0, pose = 'spin' } = {}) {
   const a = facing * Math.PI / 180;
   const sin = Math.round(Math.sin(a) * 1e6) / 1e6;
   const cos = Math.round(Math.cos(a) * 1e6) / 1e6;
@@ -77,22 +81,34 @@ export function drawCloseupAt(costume, facing, { lift = 0 } = {}) {
   const barb = k => `${f(tip.x - 12 * Math.cos(ang + k))},${f(tip.y - 12 * Math.sin(ang + k))}`;
   const arrow = `<path class="cu-arrow" d="M${cx} 352 L${tip.x} ${tip.y} M${barb(0.5)} L${tip.x} ${tip.y} L${barb(-0.5)}"/>`;
 
-  // Legs. Standing leg straight down; free leg bent with its foot crossed in front of the standing shin.
+  // Legs, by pose. Points are [lat, fwd, y]; a leg with no knee is straight.
   const legClass = dress ? 'leg' : 'leg trouser';
-  const hipY = dress ? 204 : 196;
-  const sHip = at(-6, 0), sAnkle = at(-4, 0);
-  const fHip = at(6, 0), fKnee = at(4, 20), fAnkle = at(-3, 9);
-  const boot = (p, y) => {
-    const toe = at(p.lat, p.fwd + 11);
-    const d = `M${p.x} ${y} L${toe.x} ${y + 4}`;
+  const drop = pose === 'crouch' ? 12 : pose === 'land' ? 8 : 0;   // upper body lowers when knees bend
+  const hipY = (dress ? 204 : 196) + drop;
+  const LEGS = {
+    spin:   { stand: { hip: -6, knee: null, ankle: [-4, 0, 330] }, free: { hip: 6, knee: [4, 20, 258], ankle: [-3, 9, 296] } },
+    ready:  { stand: { hip: -6, knee: null, ankle: [-4, 0, 330] }, free: { hip: 6, knee: [8, -8, 266], ankle: [10, -22, 318] } },
+    crouch: { stand: { hip: -6, knee: [-5, 12, 274], ankle: [-4, 0, 330] }, free: { hip: 6, knee: [7, 6, 276], ankle: [8, -10, 324] } },
+    air:    { stand: { hip: -6, knee: null, ankle: [2, -1, 330] }, free: { hip: 6, knee: null, ankle: [-3, 2, 326] } },
+    land:   { stand: { hip: -6, knee: [-5, 12, 276], ankle: [-4, 0, 330] }, free: { hip: 6, knee: [8, -24, 246], ankle: [10, -50, 264] } },
+  }[pose];
+  const boot = (lat, fwd, y) => {
+    const heel = at(lat, fwd), toe = at(lat, fwd + 11);
+    const d = `M${heel.x} ${y} L${toe.x} ${y + 4}`;
     return `<path class="boot-edge" d="${d}"/><path class="boot-fill" d="${d}"/>`;
   };
-  const standLeg = `<path class="${legClass}" d="M${sHip.x} ${hipY} L${sAnkle.x} 330"/>${boot({ ...sAnkle, lat: -4, fwd: 0 }, 334)}`;
-  const freeLeg = `<path class="${legClass}" d="M${fHip.x} ${hipY} L${fKnee.x} 258 L${fAnkle.x} 296"/>${boot({ ...fAnkle, lat: -3, fwd: 9 }, 298)}`;
-  const b1 = at(-4, -10), b2 = at(-4, 18);
-  const blade = `<path class="blade" d="M${b1.x} 347 L${b2.x} 347"/>`;
+  const leg = L => {
+    const hip = at(L.hip, 0), [al, af, ay] = L.ankle, ank = at(al, af);
+    const knee = L.knee ? at(L.knee[0], L.knee[1]) : null;
+    const d = `M${hip.x} ${hipY}${knee ? ` L${knee.x} ${L.knee[2]}` : ''} L${ank.x} ${ay}`;
+    return { svg: `<path class="${legClass}" d="${d}"/>${boot(al, af, ay + 4)}`, depth: knee ? knee.depth : ank.depth };
+  };
+  const standLeg = leg(LEGS.stand), freeLeg = leg(LEGS.free);
+  const onIce = pose !== 'air';
+  const b1 = at(LEGS.stand.ankle[0], -10), b2 = at(LEGS.stand.ankle[0], 18);
+  const blade = onIce ? `<path class="blade" d="M${b1.x} 347 L${b2.x} 347"/>` : '';
   // Legs go under the clothes; the nearer leg is drawn last.
-  const legs = fKnee.depth < 0 ? freeLeg + standLeg : standLeg + freeLeg;
+  const legs = freeLeg.depth < standLeg.depth ? freeLeg.svg + standLeg.svg : standLeg.svg + freeLeg.svg;
 
   // Body: real width across the shoulders and some depth front to back.
   const half = (w, d) => w * Math.abs(cos) + d * Math.abs(sin);
@@ -116,10 +132,27 @@ export function drawCloseupAt(costume, facing, { lift = 0 } = {}) {
   const sparkles = dress && toward > 0.3
     ? `<g class="sparkles">${[[-6, 132], [5, 146], [-2, 160]].map(([d, y]) => `<circle cx="${f(cx + d * Math.abs(cos))}" cy="${y}" r="2"/>`).join('')}</g>` : '';
 
-  // Arms raised in a ring over the head, in the plane of the shoulders.
-  const k = Math.max(0.2, Math.abs(cos));
-  const ax = x => f(cx + (x - cx) * k);
-  const arms = `<path class="arms" d="M${ax(104)} 132 C ${ax(80)} 100, ${ax(92)} 52, ${cx} 46 C ${ax(158)} 52, ${ax(170)} 100, ${ax(146)} 132"/>`;
+  // Arms, by pose: a ring over the head (spin), out to the sides (ready, crouch, land),
+  // or pulled in tight to the chest (air). Arms on the far side are drawn behind the body.
+  let armsBack = '', armsFront = '';
+  if (pose === 'spin') {
+    const k = Math.max(0.2, Math.abs(cos));
+    const ax = x => f(cx + (x - cx) * k);
+    armsBack = `<path class="arms" d="M${ax(104)} 132 C ${ax(80)} 100, ${ax(92)} 52, ${cx} 46 C ${ax(158)} 52, ${ax(170)} 100, ${ax(146)} 132"/>`;
+  } else {
+    const pts = pose === 'air'
+      ? [[16, 0, 122], [18, 12, 146], [3, 14, 136]]          // shoulder, elbow, hand at the chest
+      : pose === 'crouch'
+        ? [[16, 0, 122], [32, 8, 134], [44, 16, 142]]         // out and a little forward
+        : [[16, 0, 122], [32, 2, 128], [47, 4, 126]];         // out to the sides
+    for (const side of [-1, 1]) {
+      const p = pts.map(([l, w, y]) => ({ ...at(side * l, w), y: y + drop }));
+      const d = `M${p[0].x} ${p[0].y} L${p[1].x} ${p[1].y} L${p[2].x} ${p[2].y}`;
+      const arm = `<path class="arms limb" d="${d}"/>`;
+      if (p[1].depth < 0) armsBack += arm; else armsFront += arm;
+    }
+  }
+  const lowered = svg => (drop ? `<g transform="translate(0 ${drop})">${svg}</g>` : svg);
 
   // Head: hair all round, the face on the front, a bun (dress) or longer hair at the back (trousers).
   const faceVis = Math.max(0, Math.min(1, (toward + 0.45) / 1.0));
@@ -143,7 +176,7 @@ export function drawCloseupAt(costume, facing, { lift = 0 } = {}) {
   return `
   <ellipse class="ice-shadow" cx="${cx}" cy="352" rx="80" ry="15"/>
   ${arrow}
-  <g class="figure"${lift ? ` transform="translate(0 ${-f(lift)})"` : ''}>${arms}${blade}${legs}${skirt}${top}${sparkles}${head}</g>`;
+  <g class="figure" data-pose="${pose}"${lift ? ` transform="translate(0 ${-f(lift)})"` : ''}>${lowered(armsBack)}${blade}${legs}${lowered(skirt + top + sparkles)}${lowered(armsFront)}${lowered(head)}</g>`;
 }
 
 // ---------- Twizzles: the rink from above, with a metre ruler along the ice ----------
@@ -210,6 +243,7 @@ export function drawJumpRink({ start = 'N', halves = 0, landed = false, label = 
   const labels = ['N', 'E', 'S', 'W'].map(d => { const p = point(d, Rj + 30); return `<text class="dir" x="${p.x}" y="${p.y + 6}">${d}</text>`; }).join('');
   return `
   <defs><radialGradient id="ice" cx="42%" cy="48%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6e9f8"/></radialGradient>
+  <marker id="jp-travel-ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9fc6ea"/></marker>
   <marker id="jp-ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3f78bd"/></marker></defs>
   <rect class="boards" x="14" y="14" width="732" height="452" rx="180" fill="url(#ice)"/>
   <line class="blue-line" x1="220" y1="14" x2="220" y2="466"/>
@@ -217,6 +251,8 @@ export function drawJumpRink({ start = 'N', halves = 0, landed = false, label = 
   <g transform="translate(${c.x} ${c.y})">
     <circle class="compass-ring" r="${Rj}"/>
     ${labels}
+    <path class="jp-travel" d="M-170 150 L-170 -40" marker-end="url(#jp-travel-ah)"/>
+    <text class="jp-travel-label" x="-160" y="160">skating this way</text>
     <line class="jp-take" x1="0" y1="0" x2="${take.x}" y2="${take.y}"/>
     <text class="jp-take-label" x="${f2(take.x * 0.6 + 12)}" y="${f2(take.y * 0.6)}" text-anchor="start">take-off</text>
     ${rings}${halfArc}

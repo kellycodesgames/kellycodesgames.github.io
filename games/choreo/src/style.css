@@ -60,6 +60,7 @@ h2 { font: italic 500 30px/1.15 var(--magic); color: var(--accent); }
 .swirls path { fill: none; stroke: var(--ice); stroke-width: 3; stroke-linecap: round; opacity: .5; }
 .figure path, .figure circle { stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .arms { fill: none; stroke: #f3d9c4 !important; stroke-width: 9 !important; }
+.arms.limb { stroke-width: 8 !important; stroke-linejoin: round; }
 .face { fill: #f3d9c4; }
 .hair { fill: #5b3a29; stroke: none !important; }
 .leg { fill: none; stroke: #f0cdb4 !important; stroke-width: 10 !important; }
@@ -183,7 +184,7 @@ button.primary:hover { background: #1f3e74; }
 .program li small { font-size: 11px; color: var(--ink-soft); }
 
 /* Jumps */
-.jump-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.jump-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .jump-grid button, .sizes button { font-size: 15px; min-height: 42px; padding: 4px 6px; }
 .sizes { display: flex; gap: 6px; }
 .sizes button { flex: 1; }
@@ -206,3 +207,5 @@ button.primary:hover { background: #1f3e74; }
 .jp-label { font-size: 16px; font-weight: 700; fill: var(--accent); }
 .jp-take-label { font-size: 14px; font-weight: 700; fill: var(--ink-soft); }
 .air { fill: none; stroke: var(--ice); stroke-width: 3; stroke-dasharray: 5 6; }
+.jp-travel { fill: none; stroke: #9fc6ea; stroke-width: 3; stroke-dasharray: 3 7; stroke-linecap: round; }
+.jp-travel-label { font-size: 13px; font-weight: 700; fill: var(--ink-soft); }

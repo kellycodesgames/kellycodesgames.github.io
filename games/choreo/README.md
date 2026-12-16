@@ -35,13 +35,13 @@ Far twizzles (20, 50 or 100) are often past the end of the 60 m rink; the answer
 
 ## Jumps
 
-Turns in the air: single 1, double 2, triple 3, quad 4; an axel adds an extra ½ (a triple axel is 3½). Whole turns land facing the same way as take-off; an extra half turn lands facing the opposite way. The program strip becomes a notebook of jumps tried.
+Four jumps for now: the **flip** and **lutz** (whole turns: single 1 to quad 4) and the **waltz jump** (½ turn, single only) and **axel** (a half more: a triple axel is 3½). The skater glides toward N. The flip and lutz take off going backwards (facing S); the waltz jump and axel take off going forwards (facing N). Every jump lands going backwards (facing S), so whole-turn jumps land facing the same way as take-off and half-turn jumps the opposite way. The program strip becomes a notebook of jumps tried.
 
 | Stage | What the student does | To finish |
 |---|---|---|
-| 1 · Watch | Pick a jump and size, press Jump!, then say which way it landed | 4 different jumps, at least one axel and one other |
-| 2 · Find the pattern | Predict first, then watch | 4 right in a row, then answer "Which jumps land the opposite way?" and "Why?" |
-| 3 · Combine | Build a combination of 2–3 jumps (like triple axel + double toe loop) and predict | 3 right, one of them with two axels |
+| 1 · Watch | Pick a jump and size, press Jump!, then say which way it landed | 4 different jumps, at least one half-turn jump (axel or waltz) and one whole-turn jump |
+| 2 · Find the pattern | Predict first, then watch | 4 right in a row, then answer "Which jumps land the opposite way?" (axel and waltz jump) and "Why?" |
+| 3 · Combine | Build a combination of 2–3 jumps (like triple axel + double lutz) and predict | 3 right, one of them with two half-turn jumps |
 
 The rink and close-up turn exactly the jump's turns (½ turn = 180°), and the close-up skater rises mid-air.
 

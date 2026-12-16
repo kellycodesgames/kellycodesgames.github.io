@@ -1,6 +1,7 @@
 // Choreo page: the Jumps controls. Shares the rink, close-up, level bar and "done" panel with
 // the other moves; the program strip is swapped for a notebook of jumps tried.
-import { JUMP_STAGES, comboHalves, formatTurns, halvesOf, jumpName, landingDirection } from './jumps.js';
+import { JUMP_STAGES, comboHalves, formatTurns, halvesOf, jumpName, landingDirection, takeoffFacing, sizesFor, turnsLabel } from './jumps.js';
+import { DIRECTIONS } from './spins.js';
 import {
   createJumpRound, chooseJump, chooseSize, addToCombo, clearCombo, jumpNow, watch, answer,
   patternQuestion, answerPattern, hintFor,
@@ -12,12 +13,11 @@ export function createJumpsUI({ $, still, getCostume, unlock }) {
   const progress = newProgress();
   if (unlock) JUMP_STAGES.forEach(s => s.level < JUMP_STAGES.length && finishLevel(progress, s.level));
   let r = null, stage = 1, active = false;
-  const START = 'N';
 
   // ---------- the jump itself ----------
   // `angle` (compass degrees, never wrapped) drives the rink skater and the close-up together.
   // A jump of h halves turns exactly h × 180°. `lift` raises the close-up skater mid-air.
-  let angle = 0, lift = 0, anim = null, rink = { halves: 0, landed: false, label: '' };
+  let angle = 0, lift = 0, pose = 'ready', anim = null, rink = { halves: 0, landed: false, label: '' };
   const ease = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
   function paint(caption) {
@@ -25,31 +25,44 @@ export function createJumpsUI({ $, still, getCostume, unlock }) {
     if (g) g.setAttribute('transform', `rotate(${angle})`);
     const facing = ((angle % 360) + 360) % 360;
     const air = lift > 0.5 ? '<path class="air" d="M40 352 Q125 250 210 352"/>' : '';
-    $('closeup-art').innerHTML = air + drawCloseupAt(getCostume(), facing, { lift });
+    $('closeup-art').innerHTML = air + drawCloseupAt(getCostume(), facing, { lift, pose });
     $('closeup').dataset.angle = String(angle);
     if (caption !== undefined) $('closeup-text').innerHTML = caption;
   }
-  function drawRink() { $('rink').innerHTML = drawJumpRink({ start: START, ...rink }); paint(); }
-  function resetSkater() {
+  // Take-off facing comes from the first jump: forwards (N) for axel and waltz, backwards (S) for flip and lutz.
+  const takeoffOf = elements => takeoffFacing((elements[0] ?? { jump: r.jump }).jump);
+  const upcoming = () => (stage === 3 && r.combo.length ? r.combo : [{ jump: r.jump, size: r.size }]);
+  let start = 'S';
+  function drawRink() { $('rink').innerHTML = drawJumpRink({ start, ...rink }); paint(); }
+  function resetSkater(elements = upcoming()) {
     if (anim) cancelAnimationFrame(anim.raf);
-    anim = null; angle = 0; lift = 0;
+    start = takeoffOf(elements);
+    anim = null; angle = DIRECTIONS.indexOf(start) * 45; lift = 0; pose = 'ready';
     rink = { halves: 0, landed: false, label: '' };
   }
-  function play(elements, onLanded) {
+  // Show the skater facing the right way for the jump that's picked, before it's skated.
+  function ready() {
+    if (anim) return;
     resetSkater(); drawRink();
+    paint(`Ready · facing <b>${start}</b>`);
+  }
+  function play(elements, onLanded) {
+    resetSkater(elements); drawRink();
+    const base = angle;
     const total = comboHalves(elements);
     const name = elements.map(jumpName).join(' + ');
     const done = () => {
-      anim = null; angle = total * 180; lift = 0;
-      rink = { halves: total, landed: true, label: `${formatTurns(total)} turns: lands facing ${landingDirection(START, total)}` };
+      anim = null; angle = base + total * 180; lift = 0; pose = 'land';
+      rink = { halves: total, landed: true, label: `${turnsLabel(total)}: lands facing ${landingDirection(start, total)}` };
       drawRink();
-      paint(`${name} · <b>${formatTurns(total)} turns</b>`);
+      paint(`${name} · <b>${turnsLabel(total)}</b>`);
       onLanded?.();
       draw();
     };
     if (still.matches) { done(); return; }
-    // One jump after another, with a short glide between them.
-    const parts = elements.map(e => { const h = halvesOf(e.jump, e.size); return { h, ms: 650 + h * 120 }; });
+    // Each jump: a quick knee bend, then the turns in the air, then the landing held for a glide.
+    const bend = 220;
+    const parts = elements.map(e => { const h = halvesOf(e.jump, e.size); return { h, ms: bend + 650 + h * 120 }; });
     const glide = 300;
     const total_ms = parts.reduce((s, p) => s + p.ms + glide, 0);
     const t0 = performance.now();
@@ -60,9 +73,11 @@ export function createJumpsUI({ $, still, getCostume, unlock }) {
       let before = 0, k = 0;
       while (k < parts.length && e > parts[k].ms + glide) { e -= parts[k].ms + glide; before += parts[k].h; k++; }
       const p = parts[Math.min(k, parts.length - 1)];
-      const t = Math.min(1, e / p.ms);
-      angle = (before + p.h * ease(t)) * 180;
-      lift = e <= p.ms ? Math.sin(Math.PI * t) * 38 : 0;
+      const airMs = p.ms - bend;
+      const t = Math.min(1, Math.max(0, (e - bend) / airMs));
+      angle = base + (before + p.h * ease(t)) * 180;
+      lift = e > bend && e <= p.ms ? Math.sin(Math.PI * t) * 38 : 0;
+      pose = e <= bend ? 'crouch' : e <= p.ms ? 'air' : 'land';
       paint(`${jumpName(elements[Math.min(k, elements.length - 1)])} · in the air…`);
       anim.raf = requestAnimationFrame(tick);
     };
@@ -94,9 +109,9 @@ export function createJumpsUI({ $, still, getCostume, unlock }) {
     const moving = !!anim;
     $('jp-instructions').innerHTML = INSTRUCTIONS[stage - 1];
     for (const b of $('jp-jumps').querySelectorAll('button')) { b.setAttribute('aria-pressed', String(b.dataset.jump === r.jump)); b.disabled = moving; }
-    for (const b of $('jp-sizes').querySelectorAll('button')) { b.setAttribute('aria-pressed', String(b.dataset.size === r.size)); b.disabled = moving; }
+    for (const b of $('jp-sizes').querySelectorAll('button')) { b.setAttribute('aria-pressed', String(b.dataset.size === r.size)); b.disabled = moving || !sizesFor(r.jump).includes(b.dataset.size); }
     const h = halvesOf(r.jump, r.size);
-    $('jp-turns').textContent = `${jumpName({ jump: r.jump, size: r.size })}: ${formatTurns(h)} turns in the air.${r.jump === 'axel' ? ' An axel has an extra half turn.' : ''}`;
+    $('jp-turns').textContent = `${jumpName({ jump: r.jump, size: r.size })}: ${turnsLabel(h)} in the air.`;
     $('jp-combo-box').hidden = stage !== 3;
     $('jp-combo').textContent = r.combo.length ? jumpNow(r).map(jumpName).join(' + ') : 'none yet: pick a jump and press Add';
     $('jp-add').disabled = moving || r.combo.length >= 3;
@@ -126,8 +141,8 @@ export function createJumpsUI({ $, still, getCostume, unlock }) {
     $('done-title').textContent = last ? 'Combination master!' : stage === 1 ? 'Notebook started!' : 'Pattern found!';
     $('done-text').textContent = stage === 1
       ? 'You watched four different jumps. Next: predict before you watch, and look for the pattern.'
-      : stage === 2 ? 'Axels land the opposite way because of the extra half turn. Next: combine jumps.'
-        : 'You predicted combinations, even ones with two axels (two half turns make a whole turn).';
+      : stage === 2 ? 'The axel and the waltz jump land the opposite way because of the half turn. Next: combine jumps.'
+        : 'You predicted combinations, even ones with two half-turn jumps (two half turns make a whole turn).';
     $('next-level').hidden = last;
     if (!last) $('next-level').textContent = `Try stage ${stage + 1}`;
   }
@@ -138,17 +153,17 @@ export function createJumpsUI({ $, still, getCostume, unlock }) {
   function newRound(at = stage) {
     stage = at;
     r = createJumpRound({ stage });
-    resetSkater(); say('');
+    say('');
     $('jp-hint-text').hidden = true;
-    drawRink(); paint('Ready · facing <b>N</b>');
+    ready();
     draw();
   }
   function finishIfDone() { if (r.done) finishLevel(progress, stage); }
 
-  $('jp-jumps').onclick = e => { const b = e.target.closest('button'); if (b && !anim) { chooseJump(r, b.dataset.jump); draw(); } };
-  $('jp-sizes').onclick = e => { const b = e.target.closest('button'); if (b && !anim) { chooseSize(r, b.dataset.size); draw(); } };
-  $('jp-add').onclick = () => { addToCombo(r); say(''); draw(); };
-  $('jp-clear').onclick = () => { clearCombo(r); say(''); draw(); };
+  $('jp-jumps').onclick = e => { const b = e.target.closest('button'); if (b && !anim) { chooseJump(r, b.dataset.jump); ready(); draw(); } };
+  $('jp-sizes').onclick = e => { const b = e.target.closest('button'); if (b && !anim && !b.disabled) { chooseSize(r, b.dataset.size); ready(); draw(); } };
+  $('jp-add').onclick = () => { addToCombo(r); say(''); ready(); draw(); };
+  $('jp-clear').onclick = () => { clearCombo(r); say(''); ready(); draw(); };
   $('jp-jump').onclick = () => { if (!anim && watch(r)) { say(''); play(r.last); } };
   $('jp-answers').onclick = e => {
     const b = e.target.closest('button');

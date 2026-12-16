@@ -10,7 +10,7 @@ import {
 function watchAndAnswer(r, jump, size) {
   chooseJump(r, jump); chooseSize(r, size);
   watch(r);
-  return answer(r, jump === 'axel' ? 'opposite' : 'same');
+  return answer(r, ['axel', 'waltz'].includes(jump) ? 'opposite' : 'same');
 }
 
 describe('stage 1: watch, then say which way it landed', () => {
@@ -35,8 +35,8 @@ describe('stage 1: watch, then say which way it landed', () => {
   });
   it(`finishes after ${STAGE1_NEEDS} different jumps, with at least one axel and one other jump`, () => {
     const r = createJumpRound({ stage: 1 });
-    for (const s of ['single', 'double', 'triple', 'quad']) watchAndAnswer(r, 'toe loop', s);
-    assert.equal(r.done, false, 'no axel yet');
+    for (const s of ['single', 'double', 'triple', 'quad']) watchAndAnswer(r, 'flip', s);
+    assert.equal(r.done, false, 'no half-turn jump yet');
     watchAndAnswer(r, 'axel', 'single');
     assert.equal(r.done, true);
   });
@@ -51,14 +51,14 @@ describe('stage 2: predict first, then find the pattern', () => {
   it('you predict before watching; Jump! alone does nothing', () => {
     const r = createJumpRound({ stage: 2 });
     assert.equal(watch(r), false);
-    const res = answer(r, 'same'); // single toe loop by default
+    const res = answer(r, 'same'); // single flip by default
     assert.equal(res.correct, true);
     assert.equal(r.phase, 'result');
   });
   it(`${STAGE2_STREAK} right predictions in a row bring the pattern questions`, () => {
     const r = createJumpRound({ stage: 2 });
-    const jumps = [['loop', 'double'], ['axel', 'double'], ['flip', 'triple'], ['axel', 'triple']];
-    for (const [j, s] of jumps.slice(0, STAGE2_STREAK)) { chooseJump(r, j); chooseSize(r, s); answer(r, j === 'axel' ? 'opposite' : 'same'); }
+    const jumps = [['lutz', 'double'], ['axel', 'double'], ['flip', 'triple'], ['waltz', 'single']];
+    for (const [j, s] of jumps.slice(0, STAGE2_STREAK)) { chooseJump(r, j); chooseSize(r, s); answer(r, ['axel', 'waltz'].includes(j) ? 'opposite' : 'same'); }
     assert.equal(r.phase, 'pattern');
     assert.equal(patternQuestion(r).key, 'which');
   });
@@ -68,11 +68,12 @@ describe('stage 2: predict first, then find the pattern', () => {
     chooseJump(r, 'axel'); answer(r, 'same');
     assert.equal(r.streak, 0);
   });
-  it('pattern: "which jumps land the opposite way?" then "why?"', () => {
+  it('pattern: "which jumps land the opposite way?" (axel and waltz jump) then "why?"', () => {
     const r = createJumpRound({ stage: 2 });
     r.phase = 'pattern'; r.patternStep = 0;
     assert.equal(answerPattern(r, 'doubles').correct, false);
-    assert.equal(answerPattern(r, 'axels').correct, true);
+    assert.equal(answerPattern(r, 'flip-lutz').correct, false);
+    assert.equal(answerPattern(r, 'axel-waltz').correct, true);
     assert.equal(patternQuestion(r).key, 'why');
     assert.equal(answerPattern(r, 'half').correct, true);
     assert.equal(r.done, true);
@@ -83,21 +84,21 @@ describe('stage 3: build a combination and predict', () => {
   it('builds a combination of up to 3 jumps', () => {
     const r = createJumpRound({ stage: 3 });
     chooseJump(r, 'axel'); chooseSize(r, 'triple'); addToCombo(r);
-    chooseJump(r, 'toe loop'); chooseSize(r, 'double'); addToCombo(r);
+    chooseJump(r, 'lutz'); chooseSize(r, 'double'); addToCombo(r);
     addToCombo(r); addToCombo(r);
     assert.equal(r.combo.length, 3);
     clearCombo(r);
     assert.equal(r.combo.length, 0);
   });
-  it('triple axel + double toe loop: predicting "opposite" is right', () => {
+  it('triple axel + double lutz: predicting "opposite" is right', () => {
     const r = createJumpRound({ stage: 3 });
     chooseJump(r, 'axel'); chooseSize(r, 'triple'); addToCombo(r);
-    chooseJump(r, 'toe loop'); chooseSize(r, 'double'); addToCombo(r);
-    assert.deepEqual(jumpNow(r).map(e => e.jump), ['axel', 'toe loop']);
+    chooseJump(r, 'lutz'); chooseSize(r, 'double'); addToCombo(r);
+    assert.deepEqual(jumpNow(r).map(e => e.jump), ['axel', 'lutz']);
     const res = answer(r, 'opposite');
     assert.equal(res.correct, true);
     assert.match(res.message, /5½ turns/);
-    assert.deepEqual(r.notebook[0], { name: 'Triple axel + Double toe loop', turns: '5½', lands: 'opposite', predicted: true });
+    assert.deepEqual(r.notebook[0], { name: 'Triple axel + Double lutz', turns: '5½', lands: 'opposite', predicted: true });
   });
   it('needs at least 2 jumps to predict', () => {
     const r = createJumpRound({ stage: 3 });
@@ -105,15 +106,25 @@ describe('stage 3: build a combination and predict', () => {
     assert.equal(answer(r, 'opposite').correct, false);
     assert.equal(r.notebook.length, 0);
   });
-  it(`finishes after ${STAGE3_NEEDS} right predictions, one of them with two axels`, () => {
+  it(`finishes after ${STAGE3_NEEDS} right predictions, one of them with two half-turn jumps`, () => {
     const r = createJumpRound({ stage: 3 });
     const play = (combo, ans) => { clearCombo(r); for (const [j, s] of combo) { chooseJump(r, j); chooseSize(r, s); addToCombo(r); } answer(r, ans); };
-    play([['axel', 'triple'], ['toe loop', 'double']], 'opposite');
-    play([['lutz', 'triple'], ['loop', 'double']], 'same');
-    play([['flip', 'double'], ['toe loop', 'double']], 'same');
-    assert.equal(r.done, false, 'no two-axel combo yet');
-    play([['axel', 'double'], ['axel', 'single']], 'same');
+    play([['axel', 'triple'], ['lutz', 'double']], 'opposite');
+    play([['lutz', 'triple'], ['flip', 'double']], 'same');
+    play([['flip', 'double'], ['lutz', 'double']], 'same');
+    assert.equal(r.done, false, 'no combo with two half-turn jumps yet');
+    play([['axel', 'double'], ['waltz', 'single']], 'same');
     assert.equal(r.done, true);
+  });
+});
+
+describe('picking the waltz jump', () => {
+  it('sets the size to single', () => {
+    const r = createJumpRound({ stage: 1 });
+    chooseSize(r, 'triple'); chooseJump(r, 'waltz');
+    assert.equal(r.size, 'single');
+    chooseSize(r, 'double');
+    assert.equal(r.size, 'single');
   });
 });
 
