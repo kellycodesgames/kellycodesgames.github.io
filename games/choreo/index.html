@@ -28,7 +28,7 @@
             <p class="eyebrow" id="program-title">PROGRAM</p>
             <ol id="program" class="program" aria-labelledby="program-title"></ol>
             <table id="notebook" class="notebook" hidden>
-              <thead><tr><th scope="col">Jump</th><th scope="col">Turns</th><th scope="col">Lands facing</th></tr></thead>
+              <thead><tr><th scope="col">Combination</th><th scope="col">Turns</th><th scope="col">Lands facing</th><th scope="col">You said</th></tr></thead>
               <tbody id="notebook-rows"></tbody>
             </table>
           </div>
@@ -117,32 +117,53 @@
           </div>
 
           <div id="jp-panel" class="panel" hidden>
-            <p id="jp-instructions" class="small"></p>
-            <div id="jp-jumps" class="jump-grid" role="group" aria-label="Jump">
-              <button type="button" data-jump="flip">Flip</button><button type="button" data-jump="lutz">Lutz</button>
-              <button type="button" data-jump="waltz">Waltz jump</button><button type="button" data-jump="axel">Axel</button>
+            <div id="jp-modes" class="tabs" role="group" aria-label="Jumps mode">
+              <button type="button" data-mode="practice" aria-pressed="true">Practice jumps</button>
+              <button type="button" data-mode="program" aria-pressed="false">Full program</button>
             </div>
-            <div id="jp-sizes" class="sizes" role="group" aria-label="Size">
-              <button type="button" data-size="single">Single</button><button type="button" data-size="double">Double</button><button type="button" data-size="triple">Triple</button><button type="button" data-size="quad">Quad</button>
+
+            <div id="jp-practice" class="panel">
+              <p class="small">Tap a jump and press <b>Preview</b> to watch it. Then build a combination and predict how it lands.</p>
+              <div class="jump-group same"><p class="group-title">Land facing the same way</p>
+                <div id="jp-same" class="jump-row" role="group" aria-label="Jumps that land facing the same way"></div></div>
+              <div class="jump-group opposite"><p class="group-title">Land facing the opposite way</p>
+                <div id="jp-opp" class="jump-row" role="group" aria-label="Jumps that land facing the opposite way"></div></div>
+              <div id="jp-sizes" class="sizes" role="group" aria-label="Size">
+                <button type="button" data-size="single">Single</button><button type="button" data-size="double">Double</button><button type="button" data-size="triple">Triple</button><button type="button" data-size="quad">Quad</button>
+              </div>
+              <p id="jp-turns" class="small"></p>
+              <div class="actions"><button type="button" id="jp-preview" class="primary">Preview</button><button type="button" id="jp-add">Add to combination</button></div>
+              <div class="combo-box">
+                <p><b>Combination:</b> <span id="jp-combo"></span></p>
+                <div class="actions"><button type="button" id="jp-clear">Clear</button></div>
+              </div>
+              <p id="jp-ask" class="ask">Predict: it will land facing…</p>
+              <div id="jp-answers" class="predict-row" role="group" aria-label="Which way it lands">
+                <button type="button" data-answer="same">the same way</button><button type="button" data-answer="opposite">the opposite way</button>
+              </div>
+              <p id="jp-feedback" class="feedback" role="status"></p>
+              <p id="jp-score" class="small"></p>
+              <div class="hint-row">
+                <div class="actions"><button type="button" id="jp-hint">Hint</button></div>
+                <p id="jp-hint-text" class="hint-text" hidden></p>
+              </div>
             </div>
-            <p id="jp-turns" class="small"></p>
-            <div id="jp-combo-box" class="combo-box" hidden>
-              <p><b>Combination:</b> <span id="jp-combo"></span></p>
-              <div class="actions"><button type="button" id="jp-add">Add to combination</button><button type="button" id="jp-clear">Clear</button></div>
-            </div>
-            <div class="actions"><button type="button" id="jp-jump" class="primary">Jump!</button></div>
-            <p id="jp-ask" class="ask"></p>
-            <div id="jp-answers" class="predict-row" role="group" aria-label="Which way it lands">
-              <button type="button" data-answer="same">the same way</button><button type="button" data-answer="opposite">the opposite way</button>
-            </div>
-            <div id="jp-pattern" class="pattern-box" hidden>
-              <p id="jp-pattern-q" class="ask"></p>
-              <div id="jp-pattern-options" class="choices"></div>
-            </div>
-            <p id="jp-feedback" class="feedback" role="status"></p>
-            <div class="hint-row">
-              <div class="actions"><button type="button" id="jp-hint">Hint</button></div>
-              <p id="jp-hint-text" class="hint-text" hidden></p>
+
+            <div id="pg-section" class="panel" hidden>
+              <p id="pg-ask" class="ask"></p>
+              <div id="pg-compass" class="compass" role="group" aria-label="Directions">
+                <button type="button" data-dir="NW">NW</button><button type="button" data-dir="N">N</button><button type="button" data-dir="NE">NE</button>
+                <button type="button" data-dir="W">W</button><span class="compass-mid" aria-hidden="true">⛸</span><button type="button" data-dir="E">E</button>
+                <button type="button" data-dir="SW">SW</button><button type="button" data-dir="S">S</button><button type="button" data-dir="SE">SE</button>
+              </div>
+              <div id="pg-options" class="choices" role="group" aria-label="Choices" hidden></div>
+              <p id="pg-feedback" class="feedback" role="status"></p>
+              <p id="pg-score" class="small"></p>
+              <div class="actions"><button type="button" id="pg-next" class="primary" hidden>Next program</button></div>
+              <div class="hint-row">
+                <div class="actions"><button type="button" id="pg-hint">Hint</button><button type="button" id="pg-show-me" hidden>Show me</button></div>
+                <p id="pg-hint-text" class="hint-text" hidden></p>
+              </div>
             </div>
           </div>
 

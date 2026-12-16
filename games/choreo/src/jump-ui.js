@@ -1,27 +1,33 @@
-// Choreo page: the Jumps controls. Shares the rink, close-up, level bar and "done" panel with
-// the other moves; the program strip is swapped for a notebook of jumps tried.
-import { JUMP_STAGES, comboHalves, formatTurns, halvesOf, jumpName, landingDirection, takeoffFacing, sizesFor, turnsLabel } from './jumps.js';
-import { DIRECTIONS } from './spins.js';
+// Choreo page: the Jumps move, with two modes.
+//   Practice jumps: preview any jump; build combinations and predict same way / opposite way.
+//   Full program:   a program of spins and jumps; which way does the skater end up facing?
+// Shares the rink, close-up, program strip, level bar and costume with the other moves.
+import { JUMPS, halvesOf, jumpName, landingDirection, takeoffFacing, sizesFor, turnsLabel, jumpsLanding } from './jumps.js';
+import { createPracticeRound, chooseJump, chooseSize, addToCombo, clearCombo, previewNow, answer, hintFor as practiceHint } from './jump-round.js';
+import { PROGRAM_LEVELS, programEighths, facingAfter, moveLabel, moveWorking, formatEighths } from './program.js';
 import {
-  createJumpRound, chooseJump, chooseSize, addToCombo, clearCombo, jumpNow, watch, answer,
-  patternQuestion, answerPattern, hintFor,
-} from './jump-round.js';
-import { newProgress, isLevelOpen, finishLevel } from './spins.js';
-import { drawJumpRink, drawCloseupAt } from './art.js';
+  createProgramRound, answerFacing, answerMissing, hintFor as programHint, showAnswer, HINT_COUNT, WINS_TO_PASS,
+} from './program-round.js';
+import { DIRECTIONS, newProgress, isLevelOpen, finishLevel } from './spins.js';
+import { drawJumpRink, drawRink, drawCloseupAt } from './art.js';
 
-export function createJumpsUI({ $, still, getCostume, unlock }) {
+export function createJumpsUI({ $, random, still, getCostume, unlock }) {
+  let active = false, mode = 'practice';
+  const pr = createPracticeRound();                 // practice state lasts while the page is open
   const progress = newProgress();
-  if (unlock) JUMP_STAGES.forEach(s => s.level < JUMP_STAGES.length && finishLevel(progress, s.level));
-  let r = null, stage = 1, active = false;
+  if (unlock) PROGRAM_LEVELS.forEach(l => l.level < PROGRAM_LEVELS.length && finishLevel(progress, l.level));
+  let level = 1, pg = null, pgHints = 0;
+  const wins = { 1: 0, 2: 0, 3: 0 };
 
-  // ---------- the jump itself ----------
+  // ---------- the skater ----------
   // `angle` (compass degrees, never wrapped) drives the rink skater and the close-up together.
-  // A jump of h halves turns exactly h × 180°. `lift` raises the close-up skater mid-air.
-  let angle = 0, lift = 0, pose = 'ready', anim = null, rink = { halves: 0, landed: false, label: '' };
+  // A half turn is exactly 180°; an eighth of a turn 45°.
+  let angle = 0, lift = 0, pose = 'ready', anim = null, start = 'S';
+  let rinkState = { halves: 0, landed: false, label: '' };
   const ease = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
   function paint(caption) {
-    const g = $('jp-skater');
+    const g = $(mode === 'practice' ? 'jp-skater' : 'skater-turn');
     if (g) g.setAttribute('transform', `rotate(${angle})`);
     const facing = ((angle % 360) + 360) % 360;
     const air = lift > 0.5 ? '<path class="air" d="M40 352 Q125 250 210 352"/>' : '';
@@ -29,177 +35,277 @@ export function createJumpsUI({ $, still, getCostume, unlock }) {
     $('closeup').dataset.angle = String(angle);
     if (caption !== undefined) $('closeup-text').innerHTML = caption;
   }
-  // Take-off facing comes from the first jump: forwards (N) for axel and waltz, backwards (S) for flip and lutz.
-  const takeoffOf = elements => takeoffFacing((elements[0] ?? { jump: r.jump }).jump);
-  const upcoming = () => (stage === 3 && r.combo.length ? r.combo : [{ jump: r.jump, size: r.size }]);
-  let start = 'S';
-  function drawRink() { $('rink').innerHTML = drawJumpRink({ start, ...rink }); paint(); }
-  function resetSkater(elements = upcoming()) {
-    if (anim) cancelAnimationFrame(anim.raf);
-    start = takeoffOf(elements);
-    anim = null; angle = DIRECTIONS.indexOf(start) * 45; lift = 0; pose = 'ready';
-    rink = { halves: 0, landed: false, label: '' };
+  function drawRinkNow() {
+    $('rink').innerHTML = mode === 'practice'
+      ? drawJumpRink({ start, ...rinkState })
+      : drawRink({ level: level === 1 ? 1 : 3, start: pg.program.start, turn: 0 }, []);
+    paint();
   }
-  // Show the skater facing the right way for the jump that's picked, before it's skated.
-  function ready() {
-    if (anim) return;
-    resetSkater(); drawRink();
-    paint(`Ready · facing <b>${start}</b>`);
-  }
-  function play(elements, onLanded) {
-    resetSkater(elements); drawRink();
+  function stop() { if (anim) cancelAnimationFrame(anim.raf); anim = null; }
+
+  // Plays a list of steps one after another. Each step turns `eighths` of a turn:
+  // spins turn on the ice (spin pose); jumps bend, rise, turn in the air and land.
+  function playSteps(steps, onDone) {
+    stop();
     const base = angle;
-    const total = comboHalves(elements);
-    const name = elements.map(jumpName).join(' + ');
-    const done = () => {
-      anim = null; angle = base + total * 180; lift = 0; pose = 'land';
-      rink = { halves: total, landed: true, label: `${turnsLabel(total)}: lands facing ${landingDirection(start, total)}` };
-      drawRink();
-      paint(`${name} · <b>${turnsLabel(total)}</b>`);
-      onLanded?.();
-      draw();
+    const timeline = [];
+    let t = 0, turned = 0;
+    for (const s of steps) {
+      if (s.kind === 'jump') {
+        const bend = 220, airMs = 450 + s.eighths * 28, hold = 320;
+        timeline.push({ ...s, t0: t, bend, airMs, hold, from: turned }); t += bend + airMs + hold;
+      } else {
+        const turnMs = 380 + s.eighths * 40, hold = 140;
+        timeline.push({ ...s, t0: t, turnMs, hold, from: turned }); t += turnMs + hold;
+      }
+      turned += s.eighths;
+    }
+    const total = t, end = base + turned * 45;
+    const finishAll = () => {
+      anim = null; angle = end; lift = 0;
+      const last = steps[steps.length - 1];
+      pose = last?.kind === 'jump' ? 'land' : 'spin';
+      onDone?.();
     };
-    if (still.matches) { done(); return; }
-    // Each jump: a quick knee bend, then the turns in the air, then the landing held for a glide.
-    const bend = 220;
-    const parts = elements.map(e => { const h = halvesOf(e.jump, e.size); return { h, ms: bend + 650 + h * 120 }; });
-    const glide = 300;
-    const total_ms = parts.reduce((s, p) => s + p.ms + glide, 0);
+    if (still.matches || !steps.length) { finishAll(); return; }
     const t0 = performance.now();
     anim = { raf: 0 };
     const tick = now => {
-      let e = now - t0;
-      if (e >= total_ms) { done(); return; }
-      let before = 0, k = 0;
-      while (k < parts.length && e > parts[k].ms + glide) { e -= parts[k].ms + glide; before += parts[k].h; k++; }
-      const p = parts[Math.min(k, parts.length - 1)];
-      const airMs = p.ms - bend;
-      const t = Math.min(1, Math.max(0, (e - bend) / airMs));
-      angle = base + (before + p.h * ease(t)) * 180;
-      lift = e > bend && e <= p.ms ? Math.sin(Math.PI * t) * 38 : 0;
-      pose = e <= bend ? 'crouch' : e <= p.ms ? 'air' : 'land';
-      paint(`${jumpName(elements[Math.min(k, elements.length - 1)])} · in the air…`);
+      const e = now - t0;
+      if (e >= total) { finishAll(); return; }
+      const s = timeline.filter(x => x.t0 <= e).pop();
+      const local = e - s.t0;
+      let done = 0;
+      if (s.kind === 'jump') {
+        if (local <= s.bend) { pose = 'crouch'; lift = 0; done = 0; }
+        else if (local <= s.bend + s.airMs) { const k = (local - s.bend) / s.airMs; pose = 'air'; lift = Math.sin(Math.PI * k) * 38; done = ease(k); }
+        else { pose = 'land'; lift = 0; done = 1; }
+      } else {
+        pose = 'spin'; lift = 0; done = ease(Math.min(1, local / s.turnMs));
+      }
+      angle = base + (s.from + s.eighths * done) * 45;
+      paint(s.caption);
+      s.onStart?.(); s.onStart = null;
       anim.raf = requestAnimationFrame(tick);
     };
     anim.raf = requestAnimationFrame(tick);
-    draw();
   }
 
-  // ---------- drawing ----------
-  function drawLevels() {
-    $('levels').innerHTML = JUMP_STAGES.map(s => {
-      const open = isLevelOpen(progress, s.level), done = progress.finished.has(s.level);
-      return `<button type="button" data-level="${s.level}" aria-pressed="${s.level === stage}" ${open ? '' : 'disabled title="Finish the stage before to unlock"'} class="${done ? 'finished' : ''}">${s.level} · ${s.name}</button>`;
-    }).join('');
-    $('level-name').textContent = '';
+  // ---------- Practice jumps ----------
+  const upcoming = () => (pr.combo.length ? pr.combo : previewNow(pr));
+  function practiceReady() {
+    if (anim) return;
+    start = takeoffFacing(upcoming()[0].jump);
+    angle = DIRECTIONS.indexOf(start) * 45; lift = 0; pose = 'ready';
+    rinkState = { halves: 0, landed: false, label: '' };
+    drawRinkNow();
+    paint(`Ready · facing <b>${start}</b>`);
   }
+  function playJumps(elements, onLanded) {
+    start = takeoffFacing(elements[0].jump);
+    angle = DIRECTIONS.indexOf(start) * 45; pose = 'ready';
+    rinkState = { halves: 0, landed: false, label: '' };
+    drawRinkNow();
+    const halves = elements.reduce((n, e) => n + halvesOf(e.jump, e.size), 0);
+    const name = elements.map(jumpName).join(' + ');
+    playSteps(elements.map(e => ({ kind: 'jump', eighths: halvesOf(e.jump, e.size) * 4, caption: `${jumpName(e)} · in the air…` })), () => {
+      rinkState = { halves, landed: true, label: `${turnsLabel(halves)}: lands facing ${landingDirection(start, halves)}` };
+      drawRinkNow();
+      paint(`${name} · <b>${turnsLabel(halves)}</b>`);
+      onLanded?.();
+      drawPractice();
+    });
+    drawPractice();
+  }
+  const jumpButton = j => `<button type="button" data-jump="${j.key}">${j.name}</button>`;
+  $('jp-same').innerHTML = jumpsLanding('same').map(jumpButton).join('');
+  $('jp-opp').innerHTML = jumpsLanding('opposite').map(jumpButton).join('');
+
   function drawNotebook() {
-    $('program-title').textContent = 'NOTEBOOK';
-    $('notebook-rows').innerHTML = r.notebook.length
-      ? r.notebook.slice().reverse().map(e => `<tr><td>${e.name}</td><td>${e.turns}</td><td class="${e.lands}">${e.lands} way</td></tr>`).join('')
-      : '<tr class="empty"><td colspan="3">Jumps you try will be written here.</td></tr>';
+    $('program-title').textContent = 'COMBINATIONS TRIED';
+    $('notebook-rows').innerHTML = pr.notebook.length
+      ? pr.notebook.slice().reverse().map(e => `<tr><td>${e.name}</td><td>${e.turns}</td><td class="${e.lands}">${e.lands} way</td><td class="${e.correct ? 'ok' : 'no'}">${e.correct ? '✓' : '✗'}</td></tr>`).join('')
+      : '<tr class="empty"><td colspan="4">Combinations you try will be written here.</td></tr>';
   }
-  const INSTRUCTIONS = [
-    'Pick a jump and a size, press <b>Jump!</b> and watch. Then say which way the skater landed facing.',
-    'Now predict first: which way will the skater land facing? Try doubles and triples of the jumps you’ve seen.',
-    'Build a combination of 2 or 3 jumps, then predict which way the skater will land facing.',
-  ];
-  function draw() {
-    drawLevels(); drawNotebook();
+  function drawPractice() {
     const moving = !!anim;
-    $('jp-instructions').innerHTML = INSTRUCTIONS[stage - 1];
-    for (const b of $('jp-jumps').querySelectorAll('button')) { b.setAttribute('aria-pressed', String(b.dataset.jump === r.jump)); b.disabled = moving; }
-    for (const b of $('jp-sizes').querySelectorAll('button')) { b.setAttribute('aria-pressed', String(b.dataset.size === r.size)); b.disabled = moving || !sizesFor(r.jump).includes(b.dataset.size); }
-    const h = halvesOf(r.jump, r.size);
-    $('jp-turns').textContent = `${jumpName({ jump: r.jump, size: r.size })}: ${turnsLabel(h)} in the air.`;
-    $('jp-combo-box').hidden = stage !== 3;
-    $('jp-combo').textContent = r.combo.length ? jumpNow(r).map(jumpName).join(' + ') : 'none yet: pick a jump and press Add';
-    $('jp-add').disabled = moving || r.combo.length >= 3;
-    $('jp-clear').disabled = moving || !r.combo.length;
-    $('jp-jump').hidden = stage !== 1;
-    $('jp-jump').disabled = moving || r.done;
-    const pattern = patternQuestion(r);
-    $('jp-pattern').hidden = !pattern || moving;
-    $('jp-answers').hidden = !!pattern || r.done;
-    $('jp-ask').hidden = !!pattern || r.done;
-    if (pattern) {
-      $('jp-pattern-q').textContent = pattern.text;
-      $('jp-pattern-options').innerHTML = pattern.options.map(o => `<button type="button" data-key="${o.key}">${o.label}</button>`).join('');
-    }
-    if (stage === 1) {
-      $('jp-ask').textContent = r.phase === 'answer' && !moving ? 'It landed facing…' : 'Press Jump! and watch the gold arrow.';
-    } else {
-      $('jp-ask').textContent = stage === 2 ? `Predict: the ${jumpName({ jump: r.jump, size: r.size }).toLowerCase()} will land facing…` : 'Predict: this combination will land facing…';
-    }
-    const canAnswer = !moving && !r.done && (stage === 1 ? r.phase === 'answer' : true);
-    for (const b of $('jp-answers').querySelectorAll('button')) b.disabled = !canAnswer;
-    $('done').hidden = !r.done || moving;
-    if (r.done) drawDone();
+    for (const b of $('jp-practice').querySelectorAll('[data-jump]')) { b.setAttribute('aria-pressed', String(b.dataset.jump === pr.jump)); b.disabled = moving; }
+    for (const b of $('jp-sizes').querySelectorAll('button')) { b.setAttribute('aria-pressed', String(b.dataset.size === pr.size)); b.disabled = moving || !sizesFor(pr.jump).includes(b.dataset.size); }
+    $('jp-turns').textContent = `${jumpName({ jump: pr.jump, size: pr.size })}: ${turnsLabel(halvesOf(pr.jump, pr.size))} in the air.`;
+    $('jp-combo').textContent = pr.combo.length ? pr.combo.map(jumpName).join(' + ') : 'none yet: pick a jump and press Add';
+    $('jp-preview').disabled = moving;
+    $('jp-add').disabled = moving || pr.combo.length >= 3;
+    $('jp-clear').disabled = moving || !pr.combo.length;
+    for (const b of $('jp-answers').querySelectorAll('button')) b.disabled = moving;
+    $('jp-score').textContent = pr.tried ? `Combinations predicted right: ${pr.right} of ${pr.tried}` : '';
+    drawNotebook();
   }
-  function drawDone() {
-    const last = stage === JUMP_STAGES.length;
-    $('done-title').textContent = last ? 'Combination master!' : stage === 1 ? 'Notebook started!' : 'Pattern found!';
-    $('done-text').textContent = stage === 1
-      ? 'You watched four different jumps. Next: predict before you watch, and look for the pattern.'
-      : stage === 2 ? 'The axel and the waltz jump land the opposite way because of the half turn. Next: combine jumps.'
-        : 'You predicted combinations, even ones with two half-turn jumps (two half turns make a whole turn).';
-    $('next-level').hidden = last;
-    if (!last) $('next-level').textContent = `Try stage ${stage + 1}`;
-  }
+  function sayP(text, tone = '') { $('jp-feedback').textContent = text; $('jp-feedback').className = `feedback ${tone}`; }
 
-  function say(text, tone = '') { $('jp-feedback').textContent = text; $('jp-feedback').className = `feedback ${tone}`; }
-
-  // ---------- flow ----------
-  function newRound(at = stage) {
-    stage = at;
-    r = createJumpRound({ stage });
-    say('');
-    $('jp-hint-text').hidden = true;
-    ready();
-    draw();
-  }
-  function finishIfDone() { if (r.done) finishLevel(progress, stage); }
-
-  $('jp-jumps').onclick = e => { const b = e.target.closest('button'); if (b && !anim) { chooseJump(r, b.dataset.jump); ready(); draw(); } };
-  $('jp-sizes').onclick = e => { const b = e.target.closest('button'); if (b && !anim && !b.disabled) { chooseSize(r, b.dataset.size); ready(); draw(); } };
-  $('jp-add').onclick = () => { addToCombo(r); say(''); ready(); draw(); };
-  $('jp-clear').onclick = () => { clearCombo(r); say(''); ready(); draw(); };
-  $('jp-jump').onclick = () => { if (!anim && watch(r)) { say(''); play(r.last); } };
+  $('jp-practice').addEventListener('click', e => {
+    const b = e.target.closest('[data-jump]');
+    if (!b || anim) return;
+    chooseJump(pr, b.dataset.jump);
+    if (pr.combo.length === 0) practiceReady();
+    drawPractice();
+  });
+  $('jp-sizes').onclick = e => { const b = e.target.closest('button'); if (b && !anim && !b.disabled) { chooseSize(pr, b.dataset.size); drawPractice(); } };
+  $('jp-preview').onclick = () => { if (!anim) { sayP(''); playJumps(previewNow(pr)); } };
+  $('jp-add').onclick = () => { addToCombo(pr); sayP(''); practiceReady(); drawPractice(); };
+  $('jp-clear').onclick = () => { clearCombo(pr); sayP(''); practiceReady(); drawPractice(); };
   $('jp-answers').onclick = e => {
     const b = e.target.closest('button');
     if (!b || b.disabled || anim) return;
-    const res = answer(r, b.dataset.answer);
-    if (stage === 1) { say(res.message, res.correct ? 'good' : 'bad'); finishIfDone(); draw(); return; }
-    if (res.message.startsWith('Add at least') || !r.last) { say(res.message, 'bad'); return; }
-    say('');
-    play(r.last, () => { say(res.message, res.correct ? 'good' : 'bad'); finishIfDone(); });
+    const res = answer(pr, b.dataset.answer);
+    if (!pr.last || res.message.startsWith('Add at least')) { sayP(res.message, 'bad'); return; }
+    sayP('');
+    playJumps(pr.last, () => sayP(res.message, res.correct ? 'good' : 'bad'));
   };
-  $('jp-pattern').onclick = e => {
+  $('jp-hint').onclick = () => { $('jp-hint-text').textContent = practiceHint(); $('jp-hint-text').hidden = false; };
+
+  // ---------- Full program ----------
+  const end = () => facingAfter(pg.program.start, pg.program.moves);
+  function drawLevels() {
+    $('levels').innerHTML = PROGRAM_LEVELS.map(l => {
+      const open = isLevelOpen(progress, l.level), done = progress.finished.has(l.level);
+      return `<button type="button" data-level="${l.level}" aria-pressed="${l.level === level}" ${open ? '' : 'disabled title="Finish the level before to unlock"'} class="${done ? 'finished' : ''}">Level ${l.level}</button>`;
+    }).join('');
+    $('level-name').textContent = PROGRAM_LEVELS[level - 1].name;
+  }
+  function drawStrip(playing = -1) {
+    const { moves, missing, start: s0 } = pg.program;
+    $('program-title').textContent = `PROGRAM · starts facing ${s0} · everything turns clockwise`;
+    const items = moves.map((m, i) => {
+      if (i === missing && !pg.done) return `<li class="move gap-move" data-i="${i}"><b>?</b><span>missing spin</span></li>`;
+      const sub = m.kind === 'spin' ? `${formatEighths(m.turn * m.times)} ${m.turn * m.times <= 8 ? 'turn' : 'turns'}` : turnsLabel(halvesOf(m.jump, m.size));
+      return `<li class="move${i === playing ? ' playing' : ''}" data-i="${i}"><b>${moveLabel(m)}</b><span>${sub}</span></li>`;
+    });
+    const last = pg.level === 3 ? pg.program.target : pg.done ? end() : '?';
+    items.push(`<li class="${pg.level === 3 || pg.done ? 'known latest' : 'target now'}"><b>${last}</b><span>ends facing</span></li>`);
+    $('program').innerHTML = items.join('');
+  }
+  function drawProgramControls() {
+    drawLevels();
+    const moving = !!anim, l3 = pg.level === 3;
+    $('pg-ask').textContent = l3
+      ? `Which spin fills the gap, so the skater ends facing ${pg.program.target}?`
+      : 'Which way does the skater face at the end?';
+    $('pg-compass').hidden = l3;
+    $('pg-options').hidden = !l3;
+    const allowed = level === 1 ? ['N', 'E', 'S', 'W'] : DIRECTIONS;
+    for (const b of $('pg-compass').querySelectorAll('button')) b.disabled = moving || pg.done || !allowed.includes(b.dataset.dir);
+    if (l3) {
+      $('pg-options').innerHTML = pg.program.options.map((o, i) => `<button type="button" data-index="${i}">${moveLabel(o)}</button>`).join('');
+      for (const b of $('pg-options').querySelectorAll('button')) b.disabled = moving || pg.done;
+    }
+    $('pg-next').hidden = !pg.done || moving;
+    $('pg-show-me').hidden = pgHints < HINT_COUNT || pg.done;
+    $('pg-hint').disabled = pgHints >= HINT_COUNT || pg.done;
+    $('pg-score').textContent = `Programs solved at this level: ${Math.min(wins[level], WINS_TO_PASS)} of ${WINS_TO_PASS}`;
+  }
+  function sayG(text, tone = '') { $('pg-feedback').textContent = text; $('pg-feedback').className = `feedback ${tone}`; }
+  function newProgram(at = level) {
+    stop();
+    level = at;
+    pg = createProgramRound({ level, random });
+    pgHints = 0; $('pg-hint-text').hidden = true; sayG('');
+    angle = DIRECTIONS.indexOf(pg.program.start) * 45; lift = 0; pose = 'ready';
+    drawRinkNow(); paint(`Ready · facing <b>${pg.program.start}</b>`);
+    drawStrip(); drawProgramControls();
+  }
+  function playProgram(onDone) {
+    angle = DIRECTIONS.indexOf(pg.program.start) * 45; pose = 'ready';
+    drawRinkNow();
+    const steps = [];
+    pg.program.moves.forEach((m, i) => {
+      if (m.kind === 'spin') {
+        for (let k = 0; k < m.times; k++) steps.push({ kind: 'spin', eighths: m.turn, caption: `${moveLabel(m)} · spin ${k + 1}`, onStart: () => drawStrip(i) });
+      } else {
+        steps.push({ kind: 'jump', eighths: halvesOf(m.jump, m.size) * 4, caption: `${jumpName(m)} · in the air…`, onStart: () => drawStrip(i) });
+      }
+    });
+    playSteps(steps, () => {
+      paint(`Program done · facing <b>${end()}</b>`);
+      drawStrip(); onDone?.(); drawProgramControls();
+    });
+    drawProgramControls();
+  }
+  function afterSolved(res) {
+    if (pg.solved) {
+      wins[level] += 1;
+      if (wins[level] === WINS_TO_PASS && level < PROGRAM_LEVELS.length && !progress.finished.has(level)) {
+        finishLevel(progress, level);
+        sayG(`${res.message} Level ${level + 1} is open!`, 'good');
+        return;
+      }
+      if (wins[level] === WINS_TO_PASS) finishLevel(progress, level);
+    }
+    sayG(res.message, res.correct ? 'good' : '');
+  }
+  $('pg-compass').onclick = e => {
     const b = e.target.closest('button');
-    if (!b) return;
-    const res = answerPattern(r, b.dataset.key);
-    say(res.message, res.correct ? 'good' : 'bad');
-    finishIfDone(); draw();
+    if (!b || b.disabled || anim) return;
+    const res = answerFacing(pg, b.dataset.dir);
+    if (!res.correct) { sayG(res.message, 'bad'); return; }
+    sayG('');
+    playProgram(() => afterSolved(res));
   };
-  $('jp-hint').onclick = () => { $('jp-hint-text').textContent = hintFor(r); $('jp-hint-text').hidden = false; };
+  $('pg-options').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled || anim) return;
+    const res = answerMissing(pg, Number(b.dataset.index));
+    if (!res.correct) { sayG(res.message, 'bad'); return; }
+    sayG('');
+    playProgram(() => afterSolved(res));
+  };
+  $('pg-hint').onclick = () => {
+    if (pgHints >= HINT_COUNT) return;
+    pgHints += 1;
+    $('pg-hint-text').textContent = programHint(pg, pgHints);
+    $('pg-hint-text').hidden = false;
+    drawProgramControls();
+  };
+  $('pg-show-me').onclick = () => {
+    const res = showAnswer(pg);
+    if (!res) return;
+    sayG('');
+    playProgram(() => sayG(res.text));
+  };
+  $('pg-next').onclick = () => newProgram(level);
+
+  // ---------- modes ----------
+  function setMode(m) {
+    stop();
+    mode = m;
+    for (const b of $('jp-modes').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+    const practice = m === 'practice';
+    $('jp-practice').hidden = !practice; $('pg-section').hidden = practice;
+    $('notebook').hidden = !practice; $('program').hidden = practice;
+    $('levels').hidden = practice; $('level-name').hidden = practice;
+    if (practice) { practiceReady(); drawPractice(); } else newProgram(level);
+  }
+  $('jp-modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); };
 
   return {
     open() {
-      active = true;
-      $('jp-panel').hidden = false; $('program').hidden = true; $('notebook').hidden = false;
-      newRound(stage);
+      active = true; $('jp-panel').hidden = false; $('done').hidden = true;
+      $('controls').insertBefore($('jp-modes'), $('levels'));   // mode tabs sit above the level bar
+      setMode(mode);
     },
     close() {
-      active = false;
-      if (anim) cancelAnimationFrame(anim.raf);
-      anim = null;
+      active = false; stop();
+      $('jp-panel').prepend($('jp-modes'));
       $('jp-panel').hidden = true; $('program').hidden = false; $('notebook').hidden = true;
+      $('levels').hidden = false; $('level-name').hidden = false;
     },
     get active() { return active; },
-    pickLevel: l => newRound(l),
-    nextLevel: () => newRound(stage + 1),
-    again: () => newRound(stage),
-    repaint: () => { if (!anim && r) paint(); },
-    hooks: { round: () => r, angle: () => angle, moving: () => !!anim },
+    pickLevel: l => { if (mode === 'program') newProgram(l); },
+    nextLevel: () => newProgram(level + 1),
+    again: () => newProgram(level),
+    repaint: () => { if (!anim) paint(); },
+    hooks: { round: () => pr, angle: () => angle, moving: () => !!anim, mode: () => mode },
+    programHooks: {
+      round: () => pg, moving: () => !!anim, end: () => end(), totalEighths: () => programEighths(pg.program.moves),
+    },
   };
 }

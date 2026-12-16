@@ -266,8 +266,8 @@ $('costume').onclick = e => {
 };
 
 const tw = createTwizzlesUI({ $, random, still, getCostume: () => costume, unlock: params.has('unlock') });
-const jp = createJumpsUI({ $, still, getCostume: () => costume, unlock: params.has('unlock') });
+const jp = createJumpsUI({ $, random, still, getCostume: () => costume, unlock: params.has('unlock') });
 newRound(1);
 
 // For the browser checks.
-window.choreo = { round: () => r, answerFor: x => facingAt(x, current(x)), angle: () => angle, moving: () => !!anim, tw: tw.hooks, jp: jp.hooks };
+window.choreo = { round: () => r, answerFor: x => facingAt(x, current(x)), angle: () => angle, moving: () => !!anim, tw: tw.hooks, jp: jp.hooks, pg: jp.programHooks };

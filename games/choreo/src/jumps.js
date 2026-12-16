@@ -4,20 +4,22 @@
 // lands facing the same way as take-off, an odd number the opposite way.
 import { DIRECTIONS } from './spins.js';
 
-// Skating toward N: the flip and lutz take off going backwards (facing S); the waltz jump and
-// axel take off going forwards (facing N). Every jump lands going backwards (facing S).
+// Skating toward N: the toe loop, salchow, loop, flip and lutz take off going backwards (facing S);
+// the waltz jump and axel take off going forwards (facing N). Every jump lands going backwards (facing S).
 export const JUMPS = [
+  { key: 'toe loop', name: 'Toe loop', forward: false },
+  { key: 'salchow', name: 'Salchow', forward: false },
+  { key: 'loop', name: 'Loop', forward: false },
   { key: 'flip', name: 'Flip', forward: false },
   { key: 'lutz', name: 'Lutz', forward: false },
   { key: 'waltz', name: 'Waltz jump', forward: true, halfOnly: true },
   { key: 'axel', name: 'Axel', forward: true, extraHalf: true },
 ];
+// 'same' = lands facing the same way as take-off (whole turns); 'opposite' = the half-turn jumps.
+export const jumpsLanding = way => JUMPS.filter(j => (j.forward ? 'opposite' : 'same') === way);
 export const SIZES = [
   { key: 'single', name: 'Single', turns: 1 }, { key: 'double', name: 'Double', turns: 2 },
   { key: 'triple', name: 'Triple', turns: 3 }, { key: 'quad', name: 'Quad', turns: 4 },
-];
-export const JUMP_STAGES = [
-  { level: 1, name: 'Watch' }, { level: 2, name: 'Find the pattern' }, { level: 3, name: 'Combine' },
 ];
 
 const jumpOf = key => JUMPS.find(j => j.key === key);

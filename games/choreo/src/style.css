@@ -209,3 +209,21 @@ button.primary:hover { background: #1f3e74; }
 .air { fill: none; stroke: var(--ice); stroke-width: 3; stroke-dasharray: 5 6; }
 .jp-travel { fill: none; stroke: #9fc6ea; stroke-width: 3; stroke-dasharray: 3 7; stroke-linecap: round; }
 .jp-travel-label { font-size: 13px; font-weight: 700; fill: var(--ink-soft); }
+
+/* Jumps: modes, jump groups, program strip */
+.tabs { display: flex; border: 2px solid #7fb4e3; border-radius: 12px; overflow: hidden; }
+.tabs button { flex: 1; border: 0; border-radius: 0; font-weight: 700; }
+.tabs button[aria-pressed=true] { background: linear-gradient(180deg, #eef8ff, #bfe0fa); color: var(--ink); }
+.jump-group { display: grid; gap: 4px; }
+.group-title { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin: 0; }
+.jump-group.same .group-title::before { content: '● '; color: #1d6b48; }
+.jump-group.opposite .group-title::before { content: '● '; color: #9a3b12; }
+.jump-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.jump-row button { min-height: 40px; font-size: 15px; padding: 4px 12px; }
+.jump-row button[aria-pressed=true] { background: linear-gradient(180deg, #eef8ff, #bfe0fa); border-color: #7fb4e3; box-shadow: 0 0 12px #9fd0f6; color: var(--ink); font-weight: 700; }
+.notebook .ok { color: #1d6b48; font-weight: 700; } .notebook .no { color: #9a3b12; font-weight: 700; }
+.program li.move { min-width: 86px; }
+.program li.move b { font-size: 17px; }
+.program li.move.playing { border-color: var(--gold); background: #fff3cf; }
+.program li.gap-move { border: 2px dashed var(--accent); }
+#pg-options button { min-width: 120px; }

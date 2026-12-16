@@ -395,140 +395,165 @@ describe('Choreo Twizzles', () => {
 
 describe('Choreo Jumps', () => {
   const jr = page => page.evaluate(() => JSON.parse(JSON.stringify(window.choreo.jp.round())));
-  const settle = page => page.waitForFunction(() => !window.choreo.jp.moving(), null, { timeout: 20000 });
+  const settle = page => page.waitForFunction(() => !window.choreo.jp.moving(), null, { timeout: 30000 });
+  const angle = page => page.evaluate(() => window.choreo.jp.angle());
   async function openJumps(query) {
     const page = await open(query);
     await page.click('#moves [data-move="jumps"]');
     return page;
   }
   async function pick(page, jump, size) {
-    await page.click(`#jp-jumps [data-jump="${jump}"]`);
+    await page.click(`#jp-practice [data-jump="${jump}"]`);
     await page.click(`#jp-sizes [data-size="${size}"]`);
   }
-  const lands = jump => (['axel', 'waltz'].includes(jump) ? 'opposite' : 'same');
-
-  it('the Jumps button opens stage 1 with the jump cards and an empty notebook', async () => {
-    const page = await openJumps();
-    assert.ok(await page.isVisible('#jp-panel'));
-    assert.ok(await page.isHidden('#make'));
-    assert.ok(await page.isHidden('#tw-make'));
-    assert.equal(await page.locator('#jp-jumps button').count(), 4);
-    assert.equal(await page.locator('#jp-sizes button').count(), 4);
-    assert.match(await page.textContent('#levels'), /Watch.*Find the pattern.*Combine/s);
-    assert.ok(await page.isVisible('#notebook'));
-    assert.ok(await page.isHidden('#program'));
-    await page.close();
-  });
-
-  it('stage 1: a double axel turns exactly 2½ turns, then you say how it landed', async () => {
-    const page = await openJumps();
-    await pick(page, 'axel', 'double'); // picking resets the skater to face N: not a turn
-    await page.evaluate(() => {
-      window.trace = { bad: 0, last: null, back: 0 };
+  function traceTurns(page) {
+    return page.evaluate(() => {
+      window.trace = { bad: 0, last: null, back: 0, poses: [] };
       (function f() {
         const a = window.choreo.jp.angle(), c = Number(document.getElementById('closeup').dataset.angle);
+        const p = document.querySelector('#closeup .figure')?.dataset.pose;
         if (Math.abs(a - c) > 0.01) window.trace.bad++;
         if (window.trace.last !== null && a < window.trace.last - 0.01) window.trace.back++;
+        if (p && window.trace.poses[window.trace.poses.length - 1] !== p) window.trace.poses.push(p);
         window.trace.last = a; requestAnimationFrame(f);
       })();
     });
-    assert.ok(await page.isDisabled('#jp-answers [data-answer="same"]'), 'answer only after watching');
-    await page.click('#jp-jump');
-    await settle(page);
-    assert.equal(await page.evaluate(() => window.choreo.jp.angle()), 5 * 180);
-    const trace = await page.evaluate(() => window.trace);
-    assert.equal(trace.bad, 0, 'close-up matches the rink');
-    assert.equal(trace.back, 0);
-    await shot(page, 'jp-1-landed');
-    await page.click('#jp-answers [data-answer="opposite"]');
-    assert.match(await page.textContent('#notebook'), /Double axel\s*2½\s*opposite way/);
+  }
+
+  it('opens on Practice jumps: two groups of jumps, the notebook, no level bar', async () => {
+    const page = await openJumps();
+    assert.equal(await page.getAttribute('#jp-modes [data-mode="practice"]', 'aria-pressed'), 'true');
+    assert.equal(await page.locator('#jp-same button').count(), 5);
+    assert.equal(await page.locator('#jp-opp button').count(), 2);
+    assert.match(await page.textContent('#jp-same'), /Toe loop.*Salchow.*Loop.*Flip.*Lutz/s);
+    assert.match(await page.textContent('#jp-opp'), /Waltz jump.*Axel/s);
+    assert.ok(await page.isHidden('#levels'));
+    assert.ok(await page.isVisible('#notebook'));
+    assert.ok(await page.isHidden('#program'));
+    assert.ok(await page.isHidden('#make') && await page.isHidden('#tw-make'));
     await page.close();
   });
 
-  it('stage 1: four different jumps (with an axel) finish the stage; stage 2 opens', async () => {
+  it('Preview: a double axel turns exactly 2½ turns from facing N, through knee bend, air and landing', async () => {
     const page = await openJumps();
-    for (const [j, s] of [['flip', 'single'], ['axel', 'single'], ['lutz', 'double'], ['waltz', 'single']]) {
-      await pick(page, j, s);
-      await page.click('#jp-jump'); await settle(page);
-      await page.click(`#jp-answers [data-answer="${lands(j)}"]`);
+    await pick(page, 'axel', 'double');
+    assert.equal(await angle(page), 0, 'axel takes off facing forwards (N)');
+    await traceTurns(page);
+    await page.click('#jp-preview'); await settle(page);
+    assert.equal(await angle(page), 5 * 180);
+    const t = await page.evaluate(() => window.trace);
+    assert.equal(t.bad, 0, 'close-up matches the rink');
+    assert.equal(t.back, 0);
+    assert.deepEqual(t.poses.filter(p => p !== 'ready'), ['crouch', 'air', 'land']);
+    await shot(page, 'jp-1-preview');
+    await page.close();
+  });
+
+  it('backward jumps start facing S; the waltz jump is single only', async () => {
+    const page = await openJumps();
+    for (const [j, want] of [['toe loop', 180], ['salchow', 180], ['loop', 180], ['flip', 180], ['lutz', 180], ['waltz', 0], ['axel', 0]]) {
+      await page.click(`#jp-practice [data-jump="${j}"]`);
+      assert.equal(await angle(page), want, j);
     }
-    assert.ok(await page.isVisible('#done'));
-    await page.click('#next-level');
-    assert.equal(await page.getAttribute('#levels [data-level="2"]', 'aria-pressed'), 'true');
-    await page.close();
-  });
-
-  it('stage 2: predict first, then the pattern questions', async () => {
-    const page = await openJumps('?checks&unlock');
-    await page.click('#levels [data-level="2"]');
-    assert.ok(await page.isEnabled('#jp-answers [data-answer="same"]'), 'predict before watching');
-    for (const [j, s] of [['lutz', 'double'], ['axel', 'double'], ['flip', 'triple'], ['waltz', 'single']]) {
-      await pick(page, j, s);
-      await page.click(`#jp-answers [data-answer="${lands(j)}"]`);
-      await settle(page);
-    }
-    assert.ok(await page.isVisible('#jp-pattern'));
-    await shot(page, 'jp-2-pattern');
-    await page.click('#jp-pattern [data-key="axel-waltz"]');
-    await page.click('#jp-pattern [data-key="half"]');
-    assert.ok(await page.isVisible('#done'));
-    await page.close();
-  });
-
-  it('stage 3: triple axel + double lutz turns 5½ turns and lands the opposite way', async () => {
-    const page = await openJumps('?checks&unlock');
-    await page.click('#levels [data-level="3"]');
-    await pick(page, 'axel', 'triple'); await page.click('#jp-add');
-    await pick(page, 'lutz', 'double'); await page.click('#jp-add');
-    assert.match(await page.textContent('#jp-combo'), /Triple axel \+ Double lutz/);
-    await page.click('#jp-answers [data-answer="opposite"]');
-    await settle(page);
-    assert.equal(await page.evaluate(() => window.choreo.jp.angle()), 11 * 180);
-    assert.match(await page.textContent('#jp-feedback'), /5½ turns/);
-    await shot(page, 'jp-3-combo');
-    await page.close();
-  });
-
-  it('the skater starts facing the right way: forwards (N) for axel and waltz, backwards (S) for flip and lutz', async () => {
-    const page = await openJumps();
-    for (const [j, want] of [['flip', 180], ['axel', 0], ['lutz', 180], ['waltz', 0]]) {
-      await page.click(`#jp-jumps [data-jump="${j}"]`);
-      assert.equal(await page.evaluate(() => window.choreo.jp.angle()), want, j);
-    }
-    await page.click('#jp-jumps [data-jump="flip"]');
-    await page.click('#jp-sizes [data-size="double"]');
-    await page.click('#jp-jump'); await settle(page);
-    assert.equal(await page.evaluate(() => window.choreo.jp.angle()), 180 + 4 * 180, 'double flip: 2 turns from S, lands S');
-    await page.close();
-  });
-
-  it('the close-up goes ready → knee bend → in the air → landing during a jump', async () => {
-    const page = await openJumps();
-    assert.equal(await page.getAttribute('#closeup .figure', 'data-pose'), 'ready');
-    await page.evaluate(() => {
-      window.poses = [];
-      (function f() {
-        const p = document.querySelector('#closeup .figure')?.dataset.pose;
-        if (p && window.poses[window.poses.length - 1] !== p) window.poses.push(p);
-        requestAnimationFrame(f);
-      })();
-    });
-    await pick(page, 'lutz', 'double');
-    await page.click('#jp-jump'); await settle(page);
-    const seen = await page.evaluate(() => window.poses);
-    assert.deepEqual(seen.filter(p => p !== 'ready'), ['crouch', 'air', 'land'], seen.join(' → '));
-    assert.equal(await page.getAttribute('#closeup .figure', 'data-pose'), 'land', 'holds the landing pose');
-    await page.click('#moves [data-move="spins"]');
-    assert.equal(await page.getAttribute('#closeup .figure', 'data-pose'), 'spin', 'Spins still uses the spin pose');
-    await page.close();
-  });
-
-  it('the waltz jump is single only', async () => {
-    const page = await openJumps();
-    await page.click('#jp-jumps [data-jump="waltz"]');
+    await page.click('#jp-practice [data-jump="waltz"]');
     for (const z of ['double', 'triple', 'quad']) assert.ok(await page.isDisabled(`#jp-sizes [data-size="${z}"]`), z);
-    assert.equal(await page.getAttribute('#jp-sizes [data-size="single"]', 'aria-pressed'), 'true');
     await page.close();
+  });
+
+  it('a combination needs 2 jumps; triple axel + double toe loop lands the opposite way', async () => {
+    const page = await openJumps();
+    await pick(page, 'axel', 'triple'); await page.click('#jp-add');
+    await page.click('#jp-answers [data-answer="opposite"]');
+    assert.match(await page.textContent('#jp-feedback'), /at least 2/);
+    await pick(page, 'toe loop', 'double'); await page.click('#jp-add');
+    assert.match(await page.textContent('#jp-combo'), /Triple axel \+ Double toe loop/);
+    await page.click('#jp-answers [data-answer="opposite"]');
+    await settle(page);
+    assert.equal(await angle(page), 11 * 180);
+    assert.match(await page.textContent('#jp-feedback'), /5½ turns/);
+    assert.match(await page.textContent('#notebook'), /Triple axel \+ Double toe loop\s*5½\s*opposite way\s*✓/);
+    assert.match(await page.textContent('#jp-score'), /1 of 1/);
+    await shot(page, 'jp-2-combo');
+    await page.close();
+  });
+
+  describe('Full program', () => {
+    const pg = page => page.evaluate(() => JSON.parse(JSON.stringify(window.choreo.pg.round())));
+    const pgSettle = page => page.waitForFunction(() => !window.choreo.pg.moving(), null, { timeout: 40000 });
+    async function openProgram(query) {
+      const page = await openJumps(query);
+      await page.click('#jp-modes [data-mode="program"]');
+      return page;
+    }
+
+    it('shows the program as moves and asks for the final facing; level 1 uses N, E, S, W', async () => {
+      const page = await openProgram();
+      assert.ok(await page.isVisible('#pg-section'));
+      assert.ok(await page.isHidden('#jp-practice'));
+      assert.ok(await page.isVisible('#program'));
+      assert.ok(await page.isHidden('#notebook'));
+      assert.match(await page.textContent('#levels'), /Level 1.*Level 2.*Level 3/s);
+      assert.equal(await page.locator('#program li.move').count(), 3);
+      assert.match(await page.textContent('#pg-ask'), /face at the end/);
+      for (const d of ['NE', 'SE', 'SW', 'NW']) assert.ok(await page.isDisabled(`#pg-compass [data-dir="${d}"]`), d);
+      await shot(page, 'pg-1-start');
+      await page.close();
+    });
+
+    it('a right answer plays the program: the skater turns exactly the total, ending the right way', async () => {
+      const page = await openProgram('?checks&seed=3&unlock');
+      await page.click('#levels [data-level="2"]');
+      const r = await pg(page);
+      const end = await page.evaluate(() => window.choreo.pg.end());
+      const total = await page.evaluate(() => window.choreo.pg.totalEighths());
+      await page.click(`#pg-compass [data-dir="${end}"]`);
+      await pgSettle(page);
+      assert.equal(await angle(page), total * 45);
+      assert.match(await page.textContent('#pg-feedback'), /Yes!/);
+      assert.ok(await page.isVisible('#pg-next'));
+      assert.equal(r.program.moves.length, 4);
+      await shot(page, 'pg-2-played');
+      await page.close();
+    });
+
+    it(`three programs solved open the next level`, async () => {
+      const page = await openProgram('?checks&seed=5');
+      for (let i = 0; i < 3; i++) {
+        const end = await page.evaluate(() => window.choreo.pg.end());
+        await page.click(`#pg-compass [data-dir="${end}"]`);
+        await pgSettle(page);
+        if (i < 2) await page.click('#pg-next');
+      }
+      assert.ok(await page.isEnabled('#levels [data-level="2"]'));
+      assert.match(await page.textContent('#pg-feedback'), /Level 2 is open/);
+      await page.close();
+    });
+
+    it('level 3: pick the missing spin from 4 choices', async () => {
+      const page = await openProgram('?checks&seed=7&unlock');
+      await page.click('#levels [data-level="3"]');
+      assert.equal(await page.locator('#pg-options button').count(), 4);
+      assert.ok(await page.isHidden('#pg-compass'));
+      assert.equal(await page.locator('#program li.gap-move').count(), 1);
+      const r = await pg(page);
+      await page.click(`#pg-options button[data-index="${r.program.answer}"]`);
+      await pgSettle(page);
+      assert.match(await page.textContent('#pg-feedback'), /Yes!/);
+      await shot(page, 'pg-3-missing');
+      await page.close();
+    });
+
+    it('two hints, then Show me', async () => {
+      const page = await openProgram();
+      assert.ok(await page.isHidden('#pg-show-me'));
+      await page.click('#pg-hint');
+      assert.match(await page.textContent('#pg-hint-text'), /Add up the turns/);
+      await page.click('#pg-hint');
+      await page.click('#pg-show-me');
+      await pgSettle(page);
+      assert.match(await page.textContent('#pg-feedback'), /ends facing/);
+      await page.close();
+    });
   });
 
   it('switching to Spins and back works', async () => {
@@ -538,6 +563,8 @@ describe('Choreo Jumps', () => {
     assert.ok(await page.isHidden('#jp-panel'));
     assert.ok(await page.isVisible('#program'));
     assert.ok(await page.isHidden('#notebook'));
+    assert.ok(await page.isVisible('#levels'));
+    assert.equal(await page.getAttribute('#closeup .figure', 'data-pose'), 'spin');
     await page.close();
   });
 });

@@ -60,7 +60,7 @@ export const games = [
   {
     id: 'choreo',
     title: 'Choreo',
-    description: 'Predict a skater’s spins, twizzles and jumps: far ahead, by rule, and in combination.',
+    description: 'Predict a skater’s spins, twizzles and jumps: far ahead, by rule, and in whole programs.',
     href: '/games/choreo/',
     cover: new URL('./choreo/assets/choreo-cover.svg', import.meta.url).href,
     skills: ['Repeating patterns', 'Remainders', 'nth-term rules'],

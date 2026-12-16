@@ -35,15 +35,19 @@ Far twizzles (20, 50 or 100) are often past the end of the 60 m rink; the answer
 
 ## Jumps
 
-Four jumps for now: the **flip** and **lutz** (whole turns: single 1 to quad 4) and the **waltz jump** (½ turn, single only) and **axel** (a half more: a triple axel is 3½). The skater glides toward N. The flip and lutz take off going backwards (facing S); the waltz jump and axel take off going forwards (facing N). Every jump lands going backwards (facing S), so whole-turn jumps land facing the same way as take-off and half-turn jumps the opposite way. The program strip becomes a notebook of jumps tried.
+Two modes, chosen with tabs at the top of the controls.
 
-| Stage | What the student does | To finish |
+**Practice jumps.** Seven jumps in two lists: *land facing the same way* (toe loop, salchow, loop, flip, lutz: whole turns, single to quad) and *land facing the opposite way* (waltz jump ½ turn, single only; axel 1½ to 4½). Skating toward N, the five whole-turn jumps take off facing backwards (S) and the waltz jump and axel facing forwards (N); every jump lands facing S. **Preview** plays any jump. Students build a combination of 2–3 jumps, predict *same way* or *opposite way*, then watch it. Every try goes in a notebook with a running score.
+
+**Full program.** A short program of spins and jumps, all turning clockwise. Students add the turns (in eighths) and drop the whole turns to find the final facing.
+
+| Level | Program | Question |
 |---|---|---|
-| 1 · Watch | Pick a jump and size, press Jump!, then say which way it landed | 4 different jumps, at least one half-turn jump (axel or waltz) and one whole-turn jump |
-| 2 · Find the pattern | Predict first, then watch | 4 right in a row, then answer "Which jumps land the opposite way?" (axel and waltz jump) and "Why?" |
-| 3 · Combine | Build a combination of 2–3 jumps (like triple axel + double lutz) and predict | 3 right, one of them with two half-turn jumps |
+| Level 1 | Spin (¼ or ½, ×1–3), a jump, another spin | Which way at the end? (N, E, S, W) |
+| Level 2 | Eighth spins and two jumps (4 moves) | Which way at the end? (all 8 directions) |
+| Level 3 | Like level 2 with one spin hidden | Which spin fills the gap to end facing a given way? (4 choices) |
 
-The rink and close-up turn exactly the jump's turns (½ turn = 180°), and the close-up skater rises mid-air.
+Two hints (each move's turns, then the total with whole turns dropped), then Show me. 3 programs solved at a level open the next. After answering, the program plays: spins in the spin pose, jumps with knee bend, air and landing poses.
 
 ## Files
 
@@ -53,7 +57,9 @@ The rink and close-up turn exactly the jump's turns (½ turn = 180°), and the c
 - `src/twizzles.js` – twizzle math: positions, levels, reading typed working, choices
 - `src/twizzle-round.js` – one Twizzles round (no page code)
 - `src/twizzle-ui.js` – the Twizzles controls
-- `src/jumps.js`, `src/jump-round.js`, `src/jump-ui.js` – jump math, the three stages, and the Jumps controls
+- `src/jumps.js`, `src/jump-round.js` – jump math and Practice jumps
+- `src/program.js`, `src/program-round.js` – Full program math and rounds
+- `src/jump-ui.js` – the Jumps controls (both modes)
 - `src/main.js` – connects the page controls and switches moves
 - `assets/choreo-cover.svg` – catalog cover, rebuilt from the game's drawing code by `node games/choreo/scripts/make-cover.mjs`
 

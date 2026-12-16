@@ -3,13 +3,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  JUMPS, SIZES, JUMP_STAGES, halvesOf, comboHalves, formatTurns, landsFacing, jumpName, landingDirection,
-  takeoffFacing, sizesFor, turnsLabel,
+  JUMPS, SIZES, halvesOf, comboHalves, formatTurns, landsFacing, jumpName, landingDirection,
+  takeoffFacing, sizesFor, turnsLabel, jumpsLanding,
 } from './jumps.js';
 
-describe('the four jumps', () => {
-  it('flip and lutz (whole turns), waltz jump and axel (half turns)', () => {
-    assert.deepEqual(JUMPS.map(j => j.key), ['flip', 'lutz', 'waltz', 'axel']);
+describe('the seven jumps', () => {
+  it('five whole-turn jumps, then the waltz jump and axel', () => {
+    assert.deepEqual(JUMPS.map(j => j.key), ['toe loop', 'salchow', 'loop', 'flip', 'lutz', 'waltz', 'axel']);
+  });
+  it('grouped by how they land', () => {
+    assert.deepEqual(jumpsLanding('same').map(j => j.key), ['toe loop', 'salchow', 'loop', 'flip', 'lutz']);
+    assert.deepEqual(jumpsLanding('opposite').map(j => j.key), ['waltz', 'axel']);
   });
   it('single to quad', () => assert.deepEqual(SIZES.map(s => s.turns), [1, 2, 3, 4]));
   it('the waltz jump only comes as a single: ½ turn', () => {
@@ -32,8 +36,8 @@ describe('the four jumps', () => {
 });
 
 describe('facing at take-off', () => {
-  it('skating toward N: axel and waltz jump take off facing forwards (N); flip and lutz backwards (S)', () => {
-    assert.deepEqual(JUMPS.map(j => takeoffFacing(j.key)), ['S', 'S', 'N', 'N']);
+  it('skating toward N: axel and waltz jump take off facing forwards (N); the rest backwards (S)', () => {
+    assert.deepEqual(JUMPS.map(j => takeoffFacing(j.key)), ['S', 'S', 'S', 'S', 'S', 'N', 'N']);
   });
   it('every jump lands facing backwards (S)', () => {
     for (const j of JUMPS) for (const s of sizesFor(j.key)) {
@@ -43,13 +47,13 @@ describe('facing at take-off', () => {
 });
 
 describe('same way or opposite way', () => {
-  it('flip and lutz land facing the same way as take-off; axel and waltz jump the opposite way', () => {
+  it('whole-turn jumps land facing the same way as take-off; axel and waltz jump the opposite way', () => {
     let checked = 0;
     for (const j of JUMPS) for (const s of sizesFor(j.key)) {
       assert.equal(landsFacing(halvesOf(j.key, s)), ['axel', 'waltz'].includes(j.key) ? 'opposite' : 'same', `${s} ${j.key}`);
       checked++;
     }
-    assert.equal(checked, 13);
+    assert.equal(checked, 25);
   });
   it('triple axel + double lutz: 5½ turns, lands the opposite way', () => {
     const combo = [{ jump: 'axel', size: 'triple' }, { jump: 'lutz', size: 'double' }];
@@ -70,11 +74,5 @@ describe('same way or opposite way', () => {
 describe('turn or turns', () => {
   it('½ turn and 1 turn are singular; more is plural', () => {
     assert.deepEqual([1, 2, 3, 5, 11].map(turnsLabel), ['½ turn', '1 turn', '1½ turns', '2½ turns', '5½ turns']);
-  });
-});
-
-describe('stages', () => {
-  it('Watch, Find the pattern, Combine', () => {
-    assert.deepEqual(JUMP_STAGES.map(s => [s.level, s.name]), [[1, 'Watch'], [2, 'Find the pattern'], [3, 'Combine']]);
   });
 });
